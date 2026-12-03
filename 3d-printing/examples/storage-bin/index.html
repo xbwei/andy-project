@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Printed Storage Bin | Andy’s Work</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090c15;
+      --bg-light: #141929;
+      --card-bg: rgba(255, 255, 255, 0.04);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #37ebf3;
+      --accent-yellow: #f59e0b;
+      --accent-green: #10b981;
+      --accent-purple: #a855f7;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 35%, var(--bg-light) 0%, var(--bg-dark) 100%);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      padding: 40px 20px 60px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent-cyan);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 24px;
+      transition: transform 0.2s ease;
+    }
+
+    .back-link:hover { transform: translateX(-4px); }
+    .back-link:focus-visible,
+    button:focus-visible,
+    a.source-link:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 3px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent-yellow) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 820px) {
+      .layout-grid { grid-template-columns: 1fr; }
+      header h1 { font-size: 2.1rem; }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .card h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .viewer-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: radial-gradient(circle at 50% 45%, #1a2238 0%, #0b101d 100%);
+      margin-bottom: 14px;
+    }
+
+    #previewCanvas {
+      display: block;
+      width: 100%;
+      height: 360px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #previewCanvas:active { cursor: grabbing; }
+
+    .viewer-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: rgba(9, 12, 21, 0.72);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn.active {
+      background: rgba(55, 235, 243, 0.16);
+      border-color: rgba(55, 235, 243, 0.45);
+      color: var(--accent-cyan);
+    }
+
+    .spec-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .spec-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.9rem;
+    }
+
+    .spec-label { color: var(--text-muted); }
+    .spec-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86rem;
+      color: #ffffff;
+      text-align: right;
+    }
+
+    .print-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent-green);
+    }
+
+    .pill-amber {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--accent-yellow);
+    }
+
+    .code-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .code-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .source-link {
+      color: var(--accent-cyan);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .source-link:hover { text-decoration: underline; }
+
+    pre {
+      background: rgba(5, 8, 15, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 18px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #e5e7eb;
+    }
+
+    .steps {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .step-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .step-box h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      margin-bottom: 6px;
+      color: var(--accent-cyan);
+    }
+
+    .step-box p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 26px;
+      margin-top: 44px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .back-link, .btn { transition: none; }
+      .back-link:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="../../">← Back to 3D Printing</a>
+
+    <header>
+      <h1>Open-Top Storage Bin</h1>
+      <p>A clean, sturdy 140 × 100 × 90 mm desk organizer designed in Python with CadQuery and ready for support-free printing in white PLA on a Bambu Lab A1 mini.</p>
+    </header>
+
+    <main>
+      <div class="layout-grid">
+        <section class="card" aria-label="Interactive 3D Model Preview">
+          <h2>🧊 Interactive 3D Preview</h2>
+          <div class="viewer-wrap">
+            <canvas
+              id="previewCanvas"
+              width="560"
+              height="360"
+              role="img"
+              aria-label="Interactive 3D preview of the 140 by 100 by 90 millimeter open-top storage bin on a 180 by 180 millimeter Bambu Lab A1 mini build plate"
+            ></canvas>
+            <div class="viewer-hint">Drag to rotate • Plate grid = 180 × 180 mm (A1 mini)</div>
+          </div>
+          <div class="controls">
+            <button type="button" class="btn active" id="btnIso">Isometric</button>
+            <button type="button" class="btn" id="btnFront">Front</button>
+            <button type="button" class="btn" id="btnTop">Top</button>
+            <button type="button" class="btn" id="btnCutaway" aria-pressed="false">Cutaway View</button>
+            <button type="button" class="btn" id="btnWireframe" aria-pressed="false">Wireframe</button>
+          </div>
+        </section>
+
+        <section class="card" aria-label="Dimensions and Print Settings">
+          <h2>📏 Design &amp; Print Specs</h2>
+          <ul class="spec-list">
+            <li class="spec-item">
+              <span class="spec-label">Outer Size (L × W × H)</span>
+              <span class="spec-value">140 × 100 × 90 mm</span>
+            </li>
+            <li class="spec-item">
+              <span class="spec-label">Inner Cavity</span>
+              <span class="spec-value">136.8 × 96.8 × 88 mm</span>
+            </li>
+            <li class="spec-item">
+              <span class="spec-label">Wall Thickness</span>
+              <span class="spec-value">1.6 mm (4 × 0.4 mm)</span>
+            </li>
+            <li class="spec-item">
+              <span class="spec-label">Bottom Thickness</span>
+              <span class="spec-value">2.0 mm</span>
+            </li>
+            <li class="spec-item">
+              <span class="spec-label">Corner Radius</span>
+              <span class="spec-value">5.0 mm outer / 3.4 mm inner</span>
+            </li>
+            <li class="spec-item">
+              <span class="spec-label">Printer &amp; Nozzle</span>
+              <span class="spec-value">Bambu Lab A1 mini · 0.4 mm</span>
+            </li>
+            <li class="spec-item">
+              <span class="spec-label">Material &amp; Est. Mass</span>
+              <span class="spec-value">White PLA · ~116 g</span>
+            </li>
+          </ul>
+          <div class="print-badge-row">
+            <span class="pill">No Supports Needed</span>
+            <span class="pill">Flat Base (Z = 0)</span>
+            <span class="pill pill-amber">Fits A1 mini Bed</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-label="CadQuery Python Code">
+        <div class="code-header">
+          <h2>🐍 CadQuery Python Design</h2>
+          <div class="code-actions">
+            <a class="source-link" href="storage_bin.py">Open storage_bin.py</a>
+            <button type="button" class="btn" id="btnCopy">Copy Code</button>
+          </div>
+        </div>
+        <pre><code id="codeBlock">import cadquery as cq
+
+LENGTH_MM = 140.0
+WIDTH_MM = 100.0
+HEIGHT_MM = 90.0
+WALL_THICKNESS_MM = 1.6
+BOTTOM_THICKNESS_MM = 2.0
+CORNER_RADIUS_MM = 5.0
+
+
+def build_storage_bin():
+    inner_length = LENGTH_MM - 2.0 * WALL_THICKNESS_MM   # 136.8 mm
+    inner_width = WIDTH_MM - 2.0 * WALL_THICKNESS_MM     # 96.8 mm
+    inner_height = HEIGHT_MM - BOTTOM_THICKNESS_MM       # 88.0 mm
+    inner_radius = CORNER_RADIUS_MM - WALL_THICKNESS_MM  # 3.4 mm
+
+    outer = (
+        cq.Workplane("XY")
+        .rect(LENGTH_MM, WIDTH_MM)
+        .extrude(HEIGHT_MM)
+        .edges("|Z")
+        .fillet(CORNER_RADIUS_MM)
+    )
+    cavity = (
+        cq.Workplane("XY")
+        .workplane(offset=BOTTOM_THICKNESS_MM)
+        .rect(inner_length, inner_width)
+        .extrude(inner_height)
+        .edges("|Z")
+        .fillet(inner_radius)
+    )
+    return outer.cut(cavity)</code></pre>
+
+        <div class="steps">
+          <div class="step-box">
+            <h3>1. Code &amp; Check</h3>
+            <p>Run <code>storage_bin.py --check</code> with CadQuery to verify the exact dimensions, manifold solid, and A1 mini bed fit.</p>
+          </div>
+          <div class="step-box">
+            <h3>2. Export STL</h3>
+            <p>Generate the local <code>storage_bin.stl</code> mesh with smooth 5 mm corners ready for slicing.</p>
+          </div>
+          <div class="step-box">
+            <h3>3. Slice &amp; Print</h3>
+            <p>Open in Bambu Studio with the Bambu Lab A1 mini 0.4 mm nozzle profile, White PLA, 4 wall loops, and supports off.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Creative projects for learning and sharing.</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("previewCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const L = 140;
+      const W = 100;
+      const H = 90;
+      const WALL = 1.6;
+      const BOTTOM = 2.0;
+      const R_OUT = 5.0;
+      const R_IN = R_OUT - WALL;
+      const BED = 180;
+
+      let yaw = -0.62;
+      let pitch = 0.56;
+      let cutaway = false;
+      let wireframe = false;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let viewW = 560;
+      let viewH = 360;
+
+      function makeRoundedRectLoop(length, width, radius, segmentsPerCorner) {
+        const pts = [];
+        const hx = length / 2;
+        const hy = width / 2;
+        const corners = [
+          { cx: hx - radius, cy: hy - radius, start: 0, end: Math.PI / 2 },
+          { cx: -hx + radius, cy: hy - radius, start: Math.PI / 2, end: Math.PI },
+          { cx: -hx + radius, cy: -hy + radius, start: Math.PI, end: (3 * Math.PI) / 2 },
+          { cx: hx - radius, cy: -hy + radius, start: (3 * Math.PI) / 2, end: 2 * Math.PI }
+        ];
+        for (const c of corners) {
+          for (let i = 0; i <= segmentsPerCorner; i++) {
+            const a = c.start + (c.end - c.start) * (i / segmentsPerCorner);
+            pts.push([c.cx + radius * Math.cos(a), c.cy + radius * Math.sin(a)]);
+          }
+        }
+        return pts;
+      }
+
+      const outerLoop = makeRoundedRectLoop(L, W, R_OUT, 6);
+      const innerLoop = makeRoundedRectLoop(L - 2 * WALL, W - 2 * WALL, R_IN, 6);
+
+      function rotatePoint(p) {
+        const x0 = p[0];
+        const y0 = p[1];
+        const z0 = p[2] - H * 0.42;
+
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        const x1 = x0 * cy - y0 * sy;
+        const y1 = x0 * sy + y0 * cy;
+
+        const cp = Math.cos(pitch);
+        const sp = Math.sin(pitch);
+        const y2 = y1 * cp - z0 * sp;
+        const z2 = y1 * sp + z0 * cp;
+        return [x1, y2, z2];
+      }
+
+      function project(p) {
+        const camDist = 480;
+        const scale = (Math.min(viewW, viewH) * 0.92) / 235;
+        const depth = camDist + p[1];
+        const factor = (camDist / Math.max(120, depth)) * scale;
+        return {
+          x: viewW / 2 + p[0] * factor,
+          y: viewH / 2 - p[2] * factor,
+          depth: p[1]
+        };
+      }
+
+      function faceNormal(a, b, c) {
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        const nx = uy * vz - uz * vy;
+        const ny = uz * vx - ux * vz;
+        const nz = ux * vy - uy * vx;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        return [nx / len, ny / len, nz / len];
+      }
+
+      function buildFaces() {
+        const faces = [];
+        const n = outerLoop.length;
+
+        function pushQuad(pts3d, shadeBias, tint, isCutCap = false) {
+          let activePts = pts3d;
+          if (cutaway && !isCutCap) {
+            if (pts3d.every((p) => p[1] <= 0)) {
+              return;
+            }
+            activePts = pts3d.map((p) => [p[0], Math.max(0, p[1]), p[2]]);
+          }
+          const rot = activePts.map(rotatePoint);
+          const avgDepth = rot.reduce((s, p) => s + p[1], 0) / rot.length;
+          const normal = faceNormal(rot[0], rot[1], rot[2]);
+          const light = [0.42, -0.58, 0.70];
+          const dot = Math.abs(normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2]);
+          const brightness = Math.min(250, Math.max(150, Math.round(168 + dot * 72 + shadeBias)));
+          faces.push({
+            pts: rot.map(project),
+            depth: avgDepth,
+            fill: tint || `rgb(${brightness}, ${brightness + 2}, ${Math.min(255, brightness + 6)})`
+          });
+        }
+
+        // Inner bottom floor (Z = BOTTOM)
+        const ihxFloor = L / 2 - WALL;
+        const floorLoop = cutaway
+          ? [[ihxFloor, 0], ...innerLoop.filter((p) => p[1] > 0), [-ihxFloor, 0]]
+          : innerLoop;
+        const floorPts = floorLoop.map((p) => [p[0], p[1], BOTTOM]);
+        if (floorPts.length >= 3) {
+          const rot = floorPts.map(rotatePoint);
+          const avgDepth = rot.reduce((s, p) => s + p[1], 0) / rot.length;
+          faces.push({
+            pts: rot.map(project),
+            depth: avgDepth,
+            fill: "rgb(208, 214, 224)"
+          });
+        }
+
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const o1 = outerLoop[i];
+          const o2 = outerLoop[j];
+          const i1 = innerLoop[i];
+          const i2 = innerLoop[j];
+
+          // Outer vertical wall
+          pushQuad(
+            [[o1[0], o1[1], 0], [o2[0], o2[1], 0], [o2[0], o2[1], H], [o1[0], o1[1], H]],
+            6
+          );
+          // Inner vertical wall
+          pushQuad(
+            [[i1[0], i1[1], BOTTOM], [i2[0], i2[1], BOTTOM], [i2[0], i2[1], H], [i1[0], i1[1], H]],
+            -18
+          );
+          // Top rim ring
+          pushQuad(
+            [[o1[0], o1[1], H], [o2[0], o2[1], H], [i2[0], i2[1], H], [i1[0], i1[1], H]],
+            18
+          );
+        }
+
+        // Highlight cut cross-section walls + 2 mm bottom floor when cutaway is active
+        if (cutaway) {
+          const hx = L / 2;
+          const ihx = hx - WALL;
+          const cutColor = "rgba(55, 235, 243, 0.85)";
+          pushQuad([[-hx, 0, 0], [hx, 0, 0], [hx, 0, BOTTOM], [-hx, 0, BOTTOM]], 0, cutColor, true);
+          pushQuad([[-hx, 0, BOTTOM], [-ihx, 0, BOTTOM], [-ihx, 0, H], [-hx, 0, H]], 0, cutColor, true);
+          pushQuad([[ihx, 0, BOTTOM], [hx, 0, BOTTOM], [hx, 0, H], [ihx, 0, H]], 0, cutColor, true);
+        }
+
+        faces.sort((a, b) => b.depth - a.depth);
+        return faces;
+      }
+
+      function drawBuildPlate() {
+        const half = BED / 2;
+        const step = 30;
+        ctx.strokeStyle = "rgba(55, 235, 243, 0.16)";
+        ctx.lineWidth = 1;
+
+        for (let v = -half; v <= half; v += step) {
+          const a = project(rotatePoint([v, -half, 0]));
+          const b = project(rotatePoint([v, half, 0]));
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+
+          const c = project(rotatePoint([-half, v, 0]));
+          const d = project(rotatePoint([half, v, 0]));
+          ctx.beginPath();
+          ctx.moveTo(c.x, c.y);
+          ctx.lineTo(d.x, d.y);
+          ctx.stroke();
+        }
+
+        const corners = [
+          [-half, -half, 0],
+          [half, -half, 0],
+          [half, half, 0],
+          [-half, half, 0]
+        ].map((p) => project(rotatePoint(p)));
+        ctx.strokeStyle = "rgba(55, 235, 243, 0.42)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(corners[0].x, corners[0].y);
+        for (let k = 1; k < corners.length; k++) ctx.lineTo(corners[k].x, corners[k].y);
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      function drawDimensions() {
+        const pL1 = project(rotatePoint([-L / 2, -W / 2 - 10, 0]));
+        const pL2 = project(rotatePoint([L / 2, -W / 2 - 10, 0]));
+        const pW1 = project(rotatePoint([L / 2 + 10, -W / 2, 0]));
+        const pW2 = project(rotatePoint([L / 2 + 10, W / 2, 0]));
+        const pH1 = project(rotatePoint([L / 2 + 10, W / 2, 0]));
+        const pH2 = project(rotatePoint([L / 2 + 10, W / 2, H]));
+
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.85)";
+        ctx.fillStyle = "#fcd34d";
+        ctx.lineWidth = 1.4;
+        ctx.font = "600 12px 'JetBrains Mono', monospace";
+
+        function drawCallout(a, b, label, dx, dy) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          ctx.fillText(label, (a.x + b.x) / 2 + dx, (a.y + b.y) / 2 + dy);
+        }
+
+        drawCallout(pL1, pL2, "140 mm", -22, 16);
+        drawCallout(pW1, pW2, "100 mm", 6, 4);
+        drawCallout(pH1, pH2, "90 mm", 8, 4);
+      }
+
+      function render() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        viewW = Math.max(300, Math.round(rect.width));
+        viewH = Math.max(240, Math.round(rect.height));
+        const targetW = Math.round(viewW * dpr);
+        const targetH = Math.round(viewH * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        drawBuildPlate();
+
+        const faces = buildFaces();
+        for (const f of faces) {
+          ctx.beginPath();
+          ctx.moveTo(f.pts[0].x, f.pts[0].y);
+          for (let i = 1; i < f.pts.length; i++) {
+            ctx.lineTo(f.pts[i].x, f.pts[i].y);
+          }
+          ctx.closePath();
+          if (!wireframe) {
+            ctx.fillStyle = f.fill;
+            ctx.fill();
+            ctx.strokeStyle = "rgba(15, 23, 42, 0.22)";
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = "rgba(55, 235, 243, 0.65)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        drawDimensions();
+        ctx.restore();
+      }
+
+      function setPreset(newYaw, newPitch, activeId) {
+        yaw = newYaw;
+        pitch = newPitch;
+        for (const id of ["btnIso", "btnFront", "btnTop"]) {
+          document.getElementById(id).classList.toggle("active", id === activeId);
+        }
+        render();
+      }
+
+      document.getElementById("btnIso").addEventListener("click", () => setPreset(-0.62, 0.56, "btnIso"));
+      document.getElementById("btnFront").addEventListener("click", () => setPreset(0.0, 0.14, "btnFront"));
+      document.getElementById("btnTop").addEventListener("click", () => setPreset(0.0, 1.48, "btnTop"));
+
+      document.getElementById("btnCutaway").addEventListener("click", (e) => {
+        cutaway = !cutaway;
+        e.currentTarget.classList.toggle("active", cutaway);
+        e.currentTarget.setAttribute("aria-pressed", String(cutaway));
+        render();
+      });
+
+      document.getElementById("btnWireframe").addEventListener("click", (e) => {
+        wireframe = !wireframe;
+        e.currentTarget.classList.toggle("active", wireframe);
+        e.currentTarget.setAttribute("aria-pressed", String(wireframe));
+        render();
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        yaw += dx * 0.01;
+        pitch = Math.max(-0.2, Math.min(1.52, pitch + dy * 0.01));
+        for (const id of ["btnIso", "btnFront", "btnTop"]) {
+          document.getElementById(id).classList.remove("active");
+        }
+        render();
+      });
+
+      canvas.addEventListener("pointerup", (e) => {
+        dragging = false;
+        canvas.releasePointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointercancel", () => {
+        dragging = false;
+      });
+
+      document.getElementById("btnCopy").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const text = document.getElementById("codeBlock").textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy Code"; }, 1600);
+        } catch {
+          btn.textContent = "Copy failed";
+          setTimeout(() => { btn.textContent = "Copy Code"; }, 1600);
+        }
+      });
+
+      window.addEventListener("resize", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

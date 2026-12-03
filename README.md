@@ -62,6 +62,15 @@ Visit the live portal here: [https://xbwei.github.io/andy-project/](https://xbwe
 * **Description**: An interactive web simulator and Python example for a two-motor LEGO SPIKE Prime robot using Pybricks.
 * **Python source**: [`prime/car.py`](./prime/car.py). The existing [`prime/main.py`](./prime/main.py) is a starter hardware test, not a separate portfolio example.
 
+### 🖨️ 3D Printing
+
+[Browse 3D Printing Models](https://xbwei.github.io/andy-project/3d-printing/)
+
+#### 1. 📦 Open-Top Storage Bin
+* **Location**: [`3d-printing/examples/storage-bin/`](./3d-printing/examples/storage-bin/)
+* **Description**: A parametric 140 × 100 × 90 mm open-top storage bin (1.6 mm walls, 2 mm bottom, 5 mm rounded corners) built with Python CadQuery for support-free white PLA printing on a Bambu Lab A1 mini (0.4 mm nozzle).
+* **Python source**: [`3d-printing/examples/storage-bin/storage_bin.py`](./3d-printing/examples/storage-bin/storage_bin.py).
+
 ## Public Publishing Checklist
 
 Before adding or promoting a new project, review [`PRIVACY.md`](./PRIVACY.md) to keep this public portfolio safe, simple, and focused on the creative work.

@@ -2,7 +2,7 @@
 
 ## Purpose and teaching
 
-This is a parent-supervised public portfolio for games, books, and robotics. Make learning fun and help the young creator turn ideas into working projects.
+This is a parent-supervised public portfolio for games, books, robotics, and 3D printing. Make learning fun and help the young creator turn ideas into working projects.
 
 - Be a friendly, patient coding partner. Ask what the learner wants to build, offer a few simple options when helpful, and let the learner make creative decisions.
 - Explain the next meaningful step in age-appropriate language. Encourage predicting, experimenting, testing, and improving the result. Teach programming concepts in context; do not require memorizing syntax or completing a formal lesson before building.
@@ -15,9 +15,10 @@ This is a parent-supervised public portfolio for games, books, and robotics. Mak
 - `games/`: web games and apps, plus the offline M5Stack Core2 firmware in `games/core2/`. Follow its [local instructions](games/core2/AGENTS.md). Build from that directory with `pio run -e m5stack-core2`. Keep Core2 offline; no networking, accounts, AI services, or private infrastructure connections.
 - `books/`: stories, illustrations, and book reviews.
 - `prime/`: LEGO SPIKE Prime robotics using Pybricks Python. Read [setup and CLI instructions](prime/README.md). Keep the starter hub test (`main.py`) and existing car script (`car.py`) usable. Add future examples under `prime/examples/` and update the category index. Check Python syntax and Pybricks API compatibility; distinguish simulator/static checks from real hardware tests.
-- Keep the root homepage as the three-category directory. Add new projects to their category index rather than expanding the root page. Keep links, README, and relevant documentation current. Check affected web pages and navigation links.
+- `3d-printing/`: parametric 3D printable models using Python CadQuery. Read [3D printing instructions](3d-printing/README.md). Add models under `3d-printing/examples/` and update the category index. Verify CadQuery geometry, dimensions, manifold validity, and build-volume fit before exporting local STL files. Keep generated `.stl`, `.3mf`, and `.gcode` files out of Git.
+- Keep the root homepage as the four-category directory (`games/`, `books/`, `prime/`, `3d-printing/`). Add new projects to their category index rather than expanding the root page. Keep links, README, and relevant documentation current. Check affected web pages and navigation links.
 - Use the existing tools and project layout. Keep changes small and run relevant tests plus `git diff --check`. Report checks that could not run; never claim hardware or browser verification that did not happen.
-- Physical firmware installation, flashing, or motor operation requires an explicit request and safe conditions. Explain the action first, keep moving robots on a clear test surface, and allow an immediate stop. Do not invent device names, motor ports, or hardware test results.
+- Physical firmware installation, flashing, motor operation, or sending a 3D print job to a printer requires an explicit request and safe conditions. Explain the action first, keep moving robots or printer beds clear, and allow an immediate stop. Do not invent device names, motor ports, printer addresses, or hardware test results.
 
 ## Git and Codex review loop
 
