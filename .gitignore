@@ -169,3 +169,10 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# 3D Printing temporary/slicer outputs (published final STL files live under 3d-printing/examples/)
+3d-printing/output/
+*.stl
+!3d-printing/examples/**/*.stl
+*.3mf
+*.gcode
