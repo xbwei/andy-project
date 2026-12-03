@@ -68,8 +68,8 @@ Visit the live portal here: [https://xbwei.github.io/andy-project/](https://xbwe
 
 #### 1. 📦 Open-Top Storage Bin
 * **Location**: [`3d-printing/examples/storage-bin/`](./3d-printing/examples/storage-bin/)
-* **Description**: A parametric 140 × 100 × 90 mm open-top storage bin (1.6 mm walls, 2 mm bottom, 5 mm rounded corners) built with Python CadQuery for support-free white PLA printing on a Bambu Lab A1 mini (0.4 mm nozzle).
-* **Python source**: [`3d-printing/examples/storage-bin/storage_bin.py`](./3d-printing/examples/storage-bin/storage_bin.py).
+* **Description**: A parametric 140 × 100 × 90 mm open-top storage bin (1.6 mm walls, 2 mm bottom, 5 mm rounded corners) built with Python CadQuery, verified with a successful support-free white PLA print on a Bambu Lab A1 mini (0.4 mm nozzle), and showcased with a reusable interactive 3D STL viewer and direct STL download.
+* **Source & published STL**: [`storage_bin.py`](./3d-printing/examples/storage-bin/storage_bin.py) · [`storage_bin.stl`](./3d-printing/examples/storage-bin/storage_bin.stl).
 
 ## Public Publishing Checklist
 

@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import importlib.util
+import struct
 import tempfile
 import unittest
 from pathlib import Path
 
-MODEL_PATH = (
-    Path(__file__).resolve().parents[1]
-    / "examples"
-    / "storage-bin"
-    / "storage_bin.py"
-)
+MODEL_DIR = Path(__file__).resolve().parents[1] / "examples" / "storage-bin"
+MODEL_PATH = MODEL_DIR / "storage_bin.py"
+PUBLISHED_STL_PATH = MODEL_DIR / "storage_bin.stl"
 
 _SPEC = importlib.util.spec_from_file_location("storage_bin", MODEL_PATH)
 assert _SPEC is not None and _SPEC.loader is not None
@@ -91,6 +89,31 @@ class StorageBinGeometryTests(unittest.TestCase):
             self.assertEqual(exported, stl_path)
             self.assertTrue(stl_path.is_file())
             self.assertGreater(stl_path.stat().st_size, 1000)
+
+    def test_published_binary_stl_matches_verified_dimensions(self) -> None:
+        self.assertTrue(PUBLISHED_STL_PATH.is_file())
+        data = PUBLISHED_STL_PATH.read_bytes()
+        self.assertGreater(len(data), 84)
+
+        tri_count = struct.unpack("<I", data[80:84])[0]
+        self.assertGreater(tri_count, 0)
+        self.assertEqual(len(data), 84 + tri_count * 50)
+
+        xs, ys, zs = [], [], []
+        offset = 84
+        for _ in range(tri_count):
+            vals = struct.unpack_from("<12fH", data, offset)
+            offset += 50
+            for idx in (3, 6, 9):
+                xs.append(vals[idx])
+                ys.append(vals[idx + 1])
+                zs.append(vals[idx + 2])
+
+        self.assertAlmostEqual(max(xs) - min(xs), 140.0, places=3)
+        self.assertAlmostEqual(max(ys) - min(ys), 100.0, places=3)
+        self.assertAlmostEqual(max(zs) - min(zs), 90.0, places=3)
+        self.assertAlmostEqual(min(zs), 0.0, places=3)
+        self.assertAlmostEqual(max(zs), 90.0, places=3)
 
 
 if __name__ == "__main__":
