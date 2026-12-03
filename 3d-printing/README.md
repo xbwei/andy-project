@@ -5,7 +5,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 ## Folder Layout
 
 - [`index.html`](./index.html): 3D Printing portfolio directory page.
-- [`stl-viewer.js`](./stl-viewer.js): Reusable, zero-dependency interactive 3D STL viewer (WebGL 1.0 with Canvas 2D fallback) supporting drag rotation, wheel/pinch/button zoom, camera presets, wireframe mode, and an optional printer build-plate grid.
+- [`stl-viewer.js`](./stl-viewer.js): Simple, reusable zero-dependency 3D STL viewer (WebGL with Canvas 2D fallback) supporting drag rotation, scroll/pinch/button zoom, and reset.
 - [`examples/storage-bin/`](./examples/storage-bin/):
   - `storage_bin.py`: Parametric CadQuery script for the 140 × 100 × 90 mm open-top storage bin.
   - `storage_bin.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
@@ -28,14 +28,12 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 Include `../../stl-viewer.js` in `3d-printing/examples/<model>/index.html` and call `StlViewer.create(...)`:
 
 ```html
-<canvas id="stlCanvas" width="560" height="360"></canvas>
+<canvas id="stlCanvas" width="700" height="360"></canvas>
 <script src="../../stl-viewer.js"></script>
 <script>
   const viewer = window.StlViewer.create({
     canvas: "#stlCanvas",
     stlUrl: "my_model.stl",
-    buildPlateMm: 180,
-    onLoad: (info) => console.log("Loaded", info.triangleCount, "triangles"),
   });
 </script>
 ```

@@ -3,123 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3D Printed Storage Bin | Andy’s Work</title>
+  <title>Storage Bin | 3D Printing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../site.css">
   <style>
-    :root {
-      --bg-dark: #090c15;
-      --bg-light: #141929;
-      --card-bg: rgba(255, 255, 255, 0.04);
-      --card-border: rgba(255, 255, 255, 0.08);
-      --accent-cyan: #37ebf3;
-      --accent-yellow: #f59e0b;
-      --accent-green: #10b981;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      min-height: 100vh;
-      background: radial-gradient(circle at 50% 35%, var(--bg-light) 0%, var(--bg-dark) 100%);
-      color: var(--text-main);
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      padding: 40px 20px 60px;
-      line-height: 1.6;
-    }
-
-    .container {
-      max-width: 1020px;
-      margin: 0 auto;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--accent-cyan);
-      text-decoration: none;
-      font-size: 0.95rem;
-      font-weight: 600;
-      margin-bottom: 24px;
-      transition: transform 0.2s ease;
-    }
-
-    .back-link:hover { transform: translateX(-4px); }
-    .back-link:focus-visible,
-    button:focus-visible,
-    a.btn:focus-visible,
-    a.source-link:focus-visible {
-      outline: 2px solid var(--accent-cyan);
-      outline-offset: 3px;
-    }
-
-    header {
-      text-align: center;
-      margin-bottom: 36px;
-    }
-
-    header h1 {
-      font-family: 'Outfit', sans-serif;
-      font-size: 2.7rem;
-      font-weight: 800;
-      background: linear-gradient(135deg, #ffffff 30%, var(--accent-yellow) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 10px;
-    }
-
-    header p {
-      color: var(--text-muted);
-      font-size: 1.05rem;
-      max-width: 660px;
-      margin: 0 auto;
-    }
-
-    .layout-grid {
-      display: grid;
-      grid-template-columns: 1.25fr 0.95fr;
-      gap: 24px;
-      margin-bottom: 28px;
-    }
-
-    @media (max-width: 820px) {
-      .layout-grid { grid-template-columns: 1fr; }
-      header h1 { font-size: 2.1rem; }
-    }
-
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 20px;
-      padding: 24px;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-    }
-
-    .card h2 {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.35rem;
-      font-weight: 700;
-      margin-bottom: 14px;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .viewer-wrap {
+    .model-wrap { max-width: 780px; }
+    .model-card { padding: 24px; }
+    .viewer-box {
       position: relative;
       border-radius: 14px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.08);
       background: radial-gradient(circle at 50% 45%, #1a2238 0%, #0b101d 100%);
-      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 16px;
     }
-
     #stlCanvas {
       display: block;
       width: 100%;
@@ -127,374 +26,115 @@
       cursor: grab;
       touch-action: none;
     }
-
     #stlCanvas:active { cursor: grabbing; }
-
-    .viewer-status {
-      position: absolute;
-      left: 12px;
-      top: 10px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.74rem;
-      color: var(--accent-cyan);
-      background: rgba(9, 12, 21, 0.78);
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(55, 235, 243, 0.25);
-      pointer-events: none;
-    }
-
-    .viewer-hint {
+    .viewer-tip {
       position: absolute;
       left: 12px;
       bottom: 10px;
       font-size: 0.78rem;
       color: var(--text-muted);
-      background: rgba(9, 12, 21, 0.76);
+      background: rgba(9, 12, 21, 0.72);
       padding: 4px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
       pointer-events: none;
     }
-
-    .viewer-error {
+    .viewer-msg {
       position: absolute;
       inset: 0;
       display: none;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 24px;
-      background: rgba(9, 12, 21, 0.88);
+      padding: 20px;
+      background: rgba(9, 12, 21, 0.85);
       color: #fca5a5;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
-
-    .viewer-error.visible { display: flex; }
-
-    .controls {
+    .viewer-msg.visible { display: flex; }
+    .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
     }
-
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.06);
       color: var(--text-main);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      padding: 8px 13px;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
-
-    .btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.24);
-    }
-
-    .btn.active {
-      background: rgba(55, 235, 243, 0.16);
-      border-color: rgba(55, 235, 243, 0.45);
-      color: var(--accent-cyan);
-    }
-
-    .btn-primary {
+    .btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+    .btn-download {
       background: rgba(16, 185, 129, 0.18);
       border-color: rgba(16, 185, 129, 0.45);
       color: #6ee7b7;
     }
-
-    .btn-primary:hover {
-      background: rgba(16, 185, 129, 0.28);
-      border-color: rgba(16, 185, 129, 0.65);
-      color: #ffffff;
-    }
-
-    .spec-list {
+    .btn-download:hover { background: rgba(16, 185, 129, 0.28); color: #fff; }
+    .info-list {
       list-style: none;
       display: grid;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .spec-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      padding: 9px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      font-size: 0.9rem;
-    }
-
-    .spec-label { color: var(--text-muted); }
-    .spec-value {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
-      color: #ffffff;
-      text-align: right;
-    }
-
-    .print-badge-row {
-      display: flex;
-      flex-wrap: wrap;
       gap: 8px;
-      margin-top: 8px;
-      margin-bottom: 16px;
-    }
-
-    .pill {
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 4px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      background: rgba(16, 185, 129, 0.14);
-      color: var(--accent-green);
-    }
-
-    .pill-amber {
-      border-color: rgba(245, 158, 11, 0.35);
-      background: rgba(245, 158, 11, 0.14);
-      color: var(--accent-yellow);
-    }
-
-    .download-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .print-log {
-      margin-bottom: 28px;
-    }
-
-    .log-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-top: 10px;
-    }
-
-    .log-box {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 14px;
-      padding: 15px;
-    }
-
-    .log-box h3 {
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.98rem;
-      color: var(--accent-green);
-      margin-bottom: 6px;
-    }
-
-    .log-box p {
-      font-size: 0.88rem;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.92rem;
       color: var(--text-muted);
     }
-
-    .code-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .code-actions {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .source-link {
-      color: var(--accent-cyan);
-      text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-
-    .source-link:hover { text-decoration: underline; }
-
-    pre {
-      background: rgba(5, 8, 15, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 18px;
-      overflow-x: auto;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.82rem;
-      line-height: 1.55;
-      color: #e5e7eb;
-    }
-
-    footer {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
-      padding-top: 26px;
-      margin-top: 44px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .back-link, .btn { transition: none; }
-      .back-link:hover { transform: none; }
-    }
+    .info-list strong { color: var(--text-main); font-weight: 600; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="wrap model-wrap">
     <a class="back-link" href="../../">← Back to 3D Printing</a>
 
     <header>
-      <h1>Open-Top Storage Bin</h1>
-      <p>A 140 × 100 × 90 mm desk organizer designed in Python with CadQuery and successfully printed in white PLA on a Bambu Lab A1 mini with zero supports.</p>
+      <h1>Storage Bin</h1>
+      <p>An open-top organizer box designed in Python and printed in white PLA on our Bambu Lab A1 mini.</p>
     </header>
 
     <main>
-      <div class="layout-grid">
-        <section class="card" aria-label="Interactive 3D STL Viewer">
-          <h2>🧊 Interactive STL Viewer</h2>
-          <div class="viewer-wrap">
-            <canvas
-              id="stlCanvas"
-              width="560"
-              height="360"
-              role="img"
-              aria-label="Interactive 3D STL model viewer rendering storage_bin.stl on a 180 by 180 millimeter Bambu Lab A1 mini build plate"
-            ></canvas>
-            <div class="viewer-status" id="viewerStatus">Loading storage_bin.stl…</div>
-            <div class="viewer-hint">Drag to rotate • Scroll/Pinch to zoom • Plate = 180 × 180 mm</div>
-            <div class="viewer-error" id="viewerError" role="alert"></div>
-          </div>
-          <div class="controls">
-            <button type="button" class="btn active" id="btnIso">Isometric</button>
-            <button type="button" class="btn" id="btnFront">Front</button>
-            <button type="button" class="btn" id="btnTop">Top</button>
-            <button type="button" class="btn" id="btnZoomIn" aria-label="Zoom in">Zoom +</button>
-            <button type="button" class="btn" id="btnZoomOut" aria-label="Zoom out">Zoom −</button>
-            <button type="button" class="btn" id="btnWireframe" aria-pressed="false">Wireframe</button>
+      <section class="card model-card" aria-label="Storage Bin 3D Preview">
+        <div class="viewer-box">
+          <canvas
+            id="stlCanvas"
+            width="700"
+            height="360"
+            role="img"
+            aria-label="3D preview of storage_bin.stl"
+          ></canvas>
+          <div class="viewer-tip" id="viewerTip">Loading 3D model…</div>
+          <div class="viewer-msg" id="viewerError" role="alert"></div>
+        </div>
+
+        <div class="actions">
+          <div class="btn-group">
+            <button type="button" class="btn" id="btnZoomIn">Zoom +</button>
+            <button type="button" class="btn" id="btnZoomOut">Zoom −</button>
             <button type="button" class="btn" id="btnReset">Reset</button>
           </div>
-        </section>
-
-        <section class="card" aria-label="Dimensions and Print Settings">
-          <h2>📏 Model &amp; Print Specs</h2>
-          <ul class="spec-list">
-            <li class="spec-item">
-              <span class="spec-label">Outer Size (L × W × H)</span>
-              <span class="spec-value">140 × 100 × 90 mm</span>
-            </li>
-            <li class="spec-item">
-              <span class="spec-label">Inner Cavity</span>
-              <span class="spec-value">136.8 × 96.8 × 88 mm</span>
-            </li>
-            <li class="spec-item">
-              <span class="spec-label">Wall Thickness</span>
-              <span class="spec-value">1.6 mm (4 × 0.4 mm)</span>
-            </li>
-            <li class="spec-item">
-              <span class="spec-label">Bottom Thickness</span>
-              <span class="spec-value">2.0 mm</span>
-            </li>
-            <li class="spec-item">
-              <span class="spec-label">Corner Radius</span>
-              <span class="spec-value">5.0 mm outer / 3.4 mm inner</span>
-            </li>
-            <li class="spec-item">
-              <span class="spec-label">Loaded STL Mesh</span>
-              <span class="spec-value" id="meshStats">Reading STL…</span>
-            </li>
-          </ul>
-          <div class="print-badge-row">
-            <span class="pill">Printed on A1 mini ✓</span>
-            <span class="pill">No Supports Needed</span>
-            <span class="pill pill-amber">White PLA · 0.4 mm</span>
-          </div>
-          <div class="download-row">
-            <a class="btn btn-primary" href="storage_bin.stl" download="storage_bin.stl" id="btnDownloadStl">⬇ Download STL</a>
-            <a class="btn" href="storage_bin.py">View Python Source</a>
-          </div>
-        </section>
-      </div>
-
-      <section class="card print-log" aria-label="Verified Physical Print Details">
-        <h2>✅ Verified Print Record (Bambu Lab A1 mini)</h2>
-        <p style="color: var(--text-muted); font-size: 0.94rem;">
-          The published <code style="font-family: 'JetBrains Mono', monospace; color: #fff;">storage_bin.stl</code> file shown in the viewer above is the exact binary STL exported from <code style="font-family: 'JetBrains Mono', monospace; color: #fff;">storage_bin.py</code> and successfully printed on a Bambu Lab A1 mini.
-        </p>
-        <div class="log-grid">
-          <div class="log-box">
-            <h3>Printer &amp; Filament</h3>
-            <p>Bambu Lab A1 mini (180 × 180 × 180 mm build volume), existing 0.4 mm nozzle, white PLA filament.</p>
-          </div>
-          <div class="log-box">
-            <h3>Slicer Settings</h3>
-            <p>Sliced in Bambu Studio with 0.20 mm Standard layer height, 4 wall loops (1.6 mm solid walls), flat base on Z = 0, and supports disabled.</p>
-          </div>
-          <div class="log-box">
-            <h3>Print Result</h3>
-            <p>Clean support-free print with crisp 5 mm rounded corners, sturdy 2 mm floor, and smooth 1.6 mm vertical walls (~116 g PLA).</p>
+          <div class="btn-group">
+            <a class="btn btn-download" href="storage_bin.stl" download="storage_bin.stl" id="btnDownloadStl">⬇ Download STL</a>
+            <a class="btn" href="storage_bin.py">Python Code</a>
           </div>
         </div>
-      </section>
 
-      <section class="card" aria-label="CadQuery Python Code">
-        <div class="code-header">
-          <h2>🐍 CadQuery Python Design</h2>
-          <div class="code-actions">
-            <a class="source-link" href="storage_bin.py">Open storage_bin.py</a>
-            <button type="button" class="btn" id="btnCopy">Copy Code</button>
-          </div>
-        </div>
-        <pre><code id="codeBlock">import cadquery as cq
-
-LENGTH_MM = 140.0
-WIDTH_MM = 100.0
-HEIGHT_MM = 90.0
-WALL_THICKNESS_MM = 1.6
-BOTTOM_THICKNESS_MM = 2.0
-CORNER_RADIUS_MM = 5.0
-
-
-def build_storage_bin():
-    inner_length = LENGTH_MM - 2.0 * WALL_THICKNESS_MM   # 136.8 mm
-    inner_width = WIDTH_MM - 2.0 * WALL_THICKNESS_MM     # 96.8 mm
-    inner_height = HEIGHT_MM - BOTTOM_THICKNESS_MM       # 88.0 mm
-    inner_radius = CORNER_RADIUS_MM - WALL_THICKNESS_MM  # 3.4 mm
-
-    outer = (
-        cq.Workplane("XY")
-        .rect(LENGTH_MM, WIDTH_MM)
-        .extrude(HEIGHT_MM)
-        .edges("|Z")
-        .fillet(CORNER_RADIUS_MM)
-    )
-    cavity = (
-        cq.Workplane("XY")
-        .workplane(offset=BOTTOM_THICKNESS_MM)
-        .rect(inner_length, inner_width)
-        .extrude(inner_height)
-        .edges("|Z")
-        .fillet(inner_radius)
-    )
-    return outer.cut(cavity)</code></pre>
+        <ul class="info-list">
+          <li><strong>Size:</strong> 140 × 100 × 90 mm (1.6 mm walls, 2 mm bottom, 5 mm rounded corners)</li>
+          <li><strong>Printed on:</strong> Bambu Lab A1 mini · 0.4 mm nozzle · White PLA</li>
+          <li><strong>Slicer settings:</strong> Bambu Studio · 0.20 mm layers · 4 walls · No supports needed</li>
+          <li><strong>Status:</strong> Printed and verified with the exact <code>storage_bin.stl</code> shown above</li>
+        </ul>
       </section>
     </main>
 
@@ -506,94 +146,25 @@ def build_storage_bin():
   <script src="../../stl-viewer.js"></script>
   <script>
     (function () {
-      const statusEl = document.getElementById("viewerStatus");
-      const errorEl = document.getElementById("viewerError");
-      const meshStatsEl = document.getElementById("meshStats");
-      const presetIds = ["btnIso", "btnFront", "btnTop"];
-
-      function setActivePreset(activeId) {
-        for (const id of presetIds) {
-          document.getElementById(id).classList.toggle("active", id === activeId);
-        }
-      }
+      const tip = document.getElementById("viewerTip");
+      const errBox = document.getElementById("viewerError");
 
       const viewer = window.StlViewer.create({
         canvas: "#stlCanvas",
         stlUrl: "storage_bin.stl",
-        buildPlateMm: 180,
-        modelColor: [0.94, 0.96, 0.99],
-        initialYaw: -0.64,
-        initialPitch: 0.48,
-        initialZoom: 1.0,
-        onInteract: function () {
-          setActivePreset(null);
+        onLoad: function () {
+          tip.textContent = "Drag to rotate · Scroll to zoom";
         },
-        onLoad: function (info) {
-          const b = info.bounds;
-          const kb = (info.byteLength / 1024).toFixed(1);
-          statusEl.textContent =
-            "STL loaded (" + info.triangleCount.toLocaleString() + " tris · " + info.renderer.toUpperCase() + ")";
-          meshStatsEl.textContent =
-            b.sizeX.toFixed(1) + " × " + b.sizeY.toFixed(1) + " × " + b.sizeZ.toFixed(1) +
-            " mm · " + info.triangleCount.toLocaleString() + " tris (" + kb + " KB)";
-        },
-        onError: function (err) {
-          statusEl.textContent = "Failed to load STL";
-          meshStatsEl.textContent = "Unavailable";
-          errorEl.textContent =
-            "Could not load storage_bin.stl in the 3D viewer (" + err.message +
-            "). Open this page via GitHub Pages or a local HTTP server, or use the Download STL button.";
-          errorEl.classList.add("visible");
+        onError: function () {
+          tip.textContent = "";
+          errBox.textContent = "Could not preview storage_bin.stl here. Open over HTTP/GitHub Pages or use Download STL.";
+          errBox.classList.add("visible");
         }
       });
 
-      document.getElementById("btnIso").addEventListener("click", function () {
-        viewer.setView(-0.64, 0.48);
-        setActivePreset("btnIso");
-      });
-
-      document.getElementById("btnFront").addEventListener("click", function () {
-        viewer.setView(0.0, 0.12);
-        setActivePreset("btnFront");
-      });
-
-      document.getElementById("btnTop").addEventListener("click", function () {
-        viewer.setView(0.0, 1.48);
-        setActivePreset("btnTop");
-      });
-
-      document.getElementById("btnZoomIn").addEventListener("click", function () {
-        viewer.zoomBy(1.2);
-      });
-
-      document.getElementById("btnZoomOut").addEventListener("click", function () {
-        viewer.zoomBy(1 / 1.2);
-      });
-
-      document.getElementById("btnWireframe").addEventListener("click", function (e) {
-        const next = !viewer.getState().wireframe;
-        viewer.setWireframe(next);
-        e.currentTarget.classList.toggle("active", next);
-        e.currentTarget.setAttribute("aria-pressed", String(next));
-      });
-
-      document.getElementById("btnReset").addEventListener("click", function () {
-        viewer.resetView();
-        setActivePreset("btnIso");
-      });
-
-      document.getElementById("btnCopy").addEventListener("click", async function (e) {
-        const btn = e.currentTarget;
-        const text = document.getElementById("codeBlock").textContent;
-        try {
-          await navigator.clipboard.writeText(text);
-          btn.textContent = "Copied!";
-          setTimeout(function () { btn.textContent = "Copy Code"; }, 1600);
-        } catch {
-          btn.textContent = "Copy failed";
-          setTimeout(function () { btn.textContent = "Copy Code"; }, 1600);
-        }
-      });
+      document.getElementById("btnZoomIn").addEventListener("click", function () { viewer.zoomBy(1.2); });
+      document.getElementById("btnZoomOut").addEventListener("click", function () { viewer.zoomBy(1 / 1.2); });
+      document.getElementById("btnReset").addEventListener("click", function () { viewer.resetView(); });
     })();
   </script>
 </body>
