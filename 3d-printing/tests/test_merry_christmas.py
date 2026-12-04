@@ -1,0 +1,153 @@
+"""Geometry, stability, and printability tests for the Merry Christmas 3D sign."""
+
+from __future__ import annotations
+
+import importlib.util
+import struct
+import tempfile
+import unittest
+from pathlib import Path
+
+MODEL_DIR = Path(__file__).resolve().parents[1] / "examples" / "merry-christmas"
+MODEL_PATH = MODEL_DIR / "merry_christmas.py"
+
+_SPEC = importlib.util.spec_from_file_location("merry_christmas", MODEL_PATH)
+assert _SPEC is not None and _SPEC.loader is not None
+merry_christmas = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(merry_christmas)
+
+
+class MerryChristmasGeometryTests(unittest.TestCase):
+    """Verify dimensions, structural joints, printability, stability, and STL export."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.parts = merry_christmas.build_components()
+        cls.model = merry_christmas.build_merry_christmas()
+        cls.metrics = merry_christmas.inspect_model(cls.model)
+
+    def test_default_dimensions_validity_and_build_volume(self) -> None:
+        metrics = self.metrics
+
+        self.assertEqual(metrics["solid_count"], 1)
+        self.assertTrue(metrics["is_valid"])
+        self.assertAlmostEqual(metrics["x_len_mm"], 122.0, places=3)
+        self.assertGreater(metrics["y_len_mm"], 45.0)
+        self.assertLess(metrics["y_len_mm"], 55.0)
+        self.assertAlmostEqual(metrics["z_len_mm"], 22.0, places=3)
+        self.assertAlmostEqual(metrics["y_min_mm"], 0.0, places=4)
+        self.assertAlmostEqual(metrics["z_min_mm"], 0.0, places=4)
+        self.assertAlmostEqual(metrics["z_max_mm"], 22.0, places=4)
+        self.assertGreater(metrics["volume_mm3"], 35000.0)
+        self.assertTrue(metrics["fits_a1_mini"])
+
+    def test_standing_stability_tipping_angles(self) -> None:
+        """Verify center of mass sits safely inside the pedestal base footprint."""
+        metrics = self.metrics
+        self.assertGreater(metrics["com_z_mm"], 6.0)
+        self.assertLess(metrics["com_z_mm"], merry_christmas.BASE_DEPTH_MM - 6.0)
+        self.assertGreaterEqual(metrics["backward_tip_deg"], 25.0)
+        self.assertGreaterEqual(metrics["forward_tip_deg"], 35.0)
+
+    def test_flat_back_and_support_free_z_slices(self) -> None:
+        """Verify flat print-bed contact on Z = 0 and stepped support-free layers."""
+        back_faces = self.model.faces("<Z").vals()
+        self.assertGreaterEqual(len(back_faces), 1)
+        for face in back_faces:
+            self.assertAlmostEqual(face.Center().z, 0.0, places=4)
+
+        # Base bottom face rests flat at Y = 0 for upright tabletop display
+        standing_faces = self.model.faces("<Y").vals()
+        self.assertGreaterEqual(len(standing_faces), 1)
+        for face in standing_faces:
+            self.assertAlmostEqual(face.Center().y, 0.0, places=4)
+
+        # Mid-letter slice (Z = 7 mm) spans the full sign height and base width
+        letter_slice = self.model.section(height=7.0).val().BoundingBox()
+        self.assertAlmostEqual(letter_slice.xlen, 122.0, places=3)
+        self.assertAlmostEqual(letter_slice.ylen, self.metrics["y_len_mm"], places=3)
+
+        # Forward base ledge slice (Z = 18 mm) is only the pedestal base
+        ledge_slice = self.model.section(height=18.0)
+        self.assertEqual(len(ledge_slice.wires().vals()), 1)
+        ledge_bb = ledge_slice.val().BoundingBox()
+        self.assertAlmostEqual(ledge_bb.xlen, 122.0, places=3)
+        self.assertAlmostEqual(ledge_bb.ylen, merry_christmas.BASE_HEIGHT_MM, places=3)
+
+        # Front chamfered lip slice (Z = 21.5 mm) shrinks inward (no overhang)
+        chamfer_bb = self.model.section(height=21.5).val().BoundingBox()
+        self.assertLess(chamfer_bb.xlen, ledge_bb.xlen)
+        self.assertLess(chamfer_bb.ylen, ledge_bb.ylen)
+
+    def test_structural_joint_overlaps_are_sturdy(self) -> None:
+        """Verify every word and decorative accent is firmly fused."""
+        def overlap_volume(name_a: str, name_b: str) -> float:
+            inter = self.parts[name_a].intersect(self.parts[name_b])
+            return sum(s.Volume() for s in inter.Solids())
+
+        self.assertGreater(overlap_volume("christmas", "base"), 500.0)
+        self.assertGreater(overlap_volume("merry", "christmas"), 100.0)
+        self.assertGreater(overlap_volume("i_star", "christmas"), 25.0)
+        self.assertGreater(overlap_volume("tree", "christmas"), 100.0)
+        self.assertGreater(overlap_volume("tree_star", "tree"), 25.0)
+        self.assertGreater(overlap_volume("right_star", "christmas"), 20.0)
+        self.assertGreater(overlap_volume("right_star_small", "merry"), 50.0)
+        self.assertGreater(overlap_volume("right_star_small", "right_star"), 10.0)
+
+    def test_plain_variant_without_decorations_is_single_valid_solid(self) -> None:
+        plain = merry_christmas.build_merry_christmas(include_decorations=False)
+        metrics = merry_christmas.inspect_model(plain)
+
+        self.assertEqual(metrics["solid_count"], 1)
+        self.assertTrue(metrics["is_valid"])
+        self.assertAlmostEqual(metrics["x_len_mm"], 122.0, places=3)
+        self.assertAlmostEqual(metrics["z_len_mm"], 22.0, places=3)
+        self.assertTrue(metrics["fits_a1_mini"])
+
+    def test_invalid_parameters_raise_errors(self) -> None:
+        with self.assertRaises(ValueError):
+            merry_christmas.validate_parameters(font_size=0.0)
+        with self.assertRaises(ValueError):
+            merry_christmas.validate_parameters(accent_depth=12.0, text_depth=14.0)
+        with self.assertRaises(ValueError):
+            merry_christmas.validate_parameters(base_depth=14.0, accent_depth=15.2)
+        with self.assertRaises(ValueError):
+            merry_christmas.validate_parameters(base_corner_radius=4.0, base_height=7.0)
+        with self.assertRaises(ValueError):
+            merry_christmas.validate_parameters(base_front_chamfer=4.0, base_height=7.0)
+        with self.assertRaises(ValueError):
+            merry_christmas.build_merry_christmas(base_width=80.0)
+        with self.assertRaises(FileNotFoundError):
+            merry_christmas.validate_parameters(font_path=MODEL_DIR / "missing.ttf")
+
+    def test_stl_export_writes_valid_binary_mesh(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            stl_path = Path(tmpdir) / "merry_christmas.stl"
+            exported = merry_christmas.export_stl(self.model, stl_path)
+            self.assertEqual(exported, stl_path)
+            self.assertTrue(stl_path.is_file())
+
+            data = stl_path.read_bytes()
+            self.assertGreater(len(data), 84)
+            tri_count = struct.unpack("<I", data[80:84])[0]
+            self.assertGreater(tri_count, 500)
+            self.assertEqual(len(data), 84 + tri_count * 50)
+
+            xs, ys, zs = [], [], []
+            offset = 84
+            for _ in range(tri_count):
+                vals = struct.unpack_from("<12fH", data, offset)
+                offset += 50
+                for idx in (3, 6, 9):
+                    xs.append(vals[idx])
+                    ys.append(vals[idx + 1])
+                    zs.append(vals[idx + 2])
+
+            self.assertAlmostEqual(max(xs) - min(xs), self.metrics["x_len_mm"], places=2)
+            self.assertAlmostEqual(max(ys) - min(ys), self.metrics["y_len_mm"], places=2)
+            self.assertAlmostEqual(max(zs) - min(zs), self.metrics["z_len_mm"], places=2)
+            self.assertAlmostEqual(min(zs), 0.0, places=3)
+
+
+if __name__ == "__main__":
+    unittest.main()

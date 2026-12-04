@@ -10,7 +10,11 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `storage_bin.py`: Parametric CadQuery script for the 140 × 100 × 90 mm open-top storage bin.
   - `storage_bin.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
   - `index.html`: Interactive 3D STL viewer, download link, verified print log, and CadQuery source showcase.
-- [`tests/test_storage_bin.py`](./tests/test_storage_bin.py): Automated CadQuery geometry, STL export, and published STL verification tests.
+- [`examples/merry-christmas/`](./examples/merry-christmas/):
+  - `merry_christmas.py`: Parametric CadQuery script for the mini 122 × 48 × 22 mm "Merry Christmas" tabletop gift sign with pedestal base, mini Christmas tree, and raised stars.
+  - `fonts/`: Bundled SIL OFL 1.1 `Pacifico-Regular.ttf` script font and `OFL.txt` license for reproducible cross-platform lettering.
+  - `index.html`: Design overview, print orientation notes, and CadQuery source link (ready for test print).
+- [`tests/`](./tests/): Automated CadQuery geometry, stability, STL export, and published STL verification tests (`test_storage_bin.py`, `test_merry_christmas.py`).
 
 ## Standard Workflow for Future 3D Printing Projects
 
@@ -52,6 +56,7 @@ Install [`uv`](https://docs.astral.sh/uv/) (recommended) or Python 3.11+ with `c
 ```bash
 # Verify geometry without writing an STL file:
 uv run --python 3.11 --with cadquery python 3d-printing/examples/storage-bin/storage_bin.py --check
+uv run --python 3.11 --with cadquery python 3d-printing/examples/merry-christmas/merry_christmas.py --check
 
 # Run automated geometry and published STL tests:
 uv run --python 3.11 --with cadquery python -m unittest discover -s 3d-printing/tests -v
@@ -59,6 +64,8 @@ uv run --python 3.11 --with cadquery python -m unittest discover -s 3d-printing/
 # Export a temporary local STL for test slicing (ignored by Git):
 uv run --python 3.11 --with cadquery python 3d-printing/examples/storage-bin/storage_bin.py \
   --output 3d-printing/output/storage_bin.stl
+uv run --python 3.11 --with cadquery python 3d-printing/examples/merry-christmas/merry_christmas.py \
+  --output 3d-printing/output/merry_christmas.stl
 ```
 
 ## Verified Physical Prints
