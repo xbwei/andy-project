@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merry Christmas Gift Sign | 3D Printing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../site.css">
+  <style>
+    .model-wrap { max-width: 780px; }
+    .model-card { padding: 24px; }
+    .status-banner {
+      border-radius: 14px;
+      padding: 18px 20px;
+      background: radial-gradient(circle at 20% 20%, rgba(239, 68, 68, 0.16), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      margin-bottom: 18px;
+    }
+    .status-banner h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+    .status-banner p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+    .info-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+    .info-list strong { color: var(--text-main); font-weight: 600; }
+    pre.cmd-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(9, 12, 21, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap model-wrap">
+    <a class="back-link" href="../../">← Back to 3D Printing</a>
+
+    <header>
+      <h1>Merry Christmas Gift Sign</h1>
+      <p>A mini single-piece cursive tabletop holiday sign with a chamfered pedestal base, a mini Christmas tree, and raised decorative stars.</p>
+    </header>
+
+    <main>
+      <section class="card model-card" aria-label="Merry Christmas Sign Details">
+        <div class="status-banner">
+          <h2>Ready for Test Print</h2>
+          <p>The parametric CadQuery geometry is verified for single-solid validity, support-free bed contact, and upright desk stability. Once the first physical print on the Bambu Lab A1 mini succeeds, the verified binary STL and interactive 3D viewer will be published here.</p>
+        </div>
+
+        <div class="actions">
+          <a class="btn" href="merry_christmas.py">View CadQuery Python Code</a>
+          <a class="btn" href="fonts/OFL.txt">Pacifico Font License (OFL)</a>
+        </div>
+
+        <ul class="info-list">
+          <li><strong>Mini Size:</strong> 122.0 × 48.0 × 22.0 mm (14 mm script letters, 15.2 mm raised accents, 22 mm pedestal base)</li>
+          <li><strong>Decorations:</strong> Mini 3-tier Christmas tree with topper star on the left, a star dotting the “i”, and twin sparkling stars on the right</li>
+          <li><strong>Print Orientation:</strong> Lay flat on the back face (<code>Z = 0</code>) for zero overhangs and zero supports; stand upright on the base bottom (<code>Y = 0</code>) after printing</li>
+          <li><strong>Target Printer:</strong> Bambu Lab A1 mini (180 × 180 × 180 mm) · 0.4 mm nozzle · Red or white PLA</li>
+          <li><strong>Suggested Slicer Settings:</strong> Bambu Studio · 0.20 mm layers · 3–4 wall loops · 15% gyroid infill · Supports disabled</li>
+        </ul>
+
+        <pre class="cmd-box">uv run --python 3.11 --with cadquery python 3d-printing/examples/merry-christmas/merry_christmas.py --output 3d-printing/output/merry_christmas.stl</pre>
+      </section>
+    </main>
+
+    <footer>
+      <p>Creative projects for learning and sharing.</p>
+    </footer>
+  </div>
+</body>
+</html>
