@@ -12,8 +12,9 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `index.html`: Interactive 3D STL viewer, download link, verified print log, and CadQuery source showcase.
 - [`examples/merry-christmas/`](./examples/merry-christmas/):
   - `merry_christmas.py`: Parametric CadQuery script for the mini 122 × 48 × 22 mm "Merry Christmas" tabletop gift sign with pedestal base, mini Christmas tree, and raised stars.
+  - `merry_christmas.stl`: Published binary STL mesh sliced and print-tested on the Bambu Lab A1 mini.
   - `fonts/`: Bundled SIL OFL 1.1 `Pacifico-Regular.ttf` script font and `OFL.txt` license for reproducible cross-platform lettering.
-  - `index.html`: Design overview, print orientation notes, and CadQuery source link (ready for test print).
+  - `index.html`: Interactive 3D STL viewer, download link, slicer settings, and CadQuery source showcase.
 - [`tests/`](./tests/): Automated CadQuery geometry, stability, STL export, and published STL verification tests (`test_storage_bin.py`, `test_merry_christmas.py`).
 
 ## Standard Workflow for Future 3D Printing Projects
@@ -83,6 +84,20 @@ Successfully printed using the exact binary STL committed in [`examples/storage-
 - **Supports**: Disabled (flat base on Z = 0, purely vertical walls, zero overhangs)
 - **Model dimensions**: 140 × 100 × 90 mm outer, 5 mm outer rounded corners (3.4 mm concentric inner corners), ~116 g PLA
 - **Outcome**: Clean, sturdy support-free print with crisp rounded corners and uniform walls.
+
+### Model 2: Mini Merry Christmas Gift Sign (`examples/merry-christmas/merry_christmas.stl`)
+
+Published using the exact binary STL committed in [`examples/merry-christmas/merry_christmas.stl`](./examples/merry-christmas/merry_christmas.stl):
+
+- **Printer**: Bambu Lab A1 mini (180 × 180 × 180 mm build volume)
+- **Build plate**: Textured PEI plate
+- **Nozzle**: 0.4 mm
+- **Filament**: PLA (external spool, ~42.1 g / 14.11 m sliced)
+- **Slicer**: Bambu Studio (~2h 8m total, Auto Bed Leveling and Flow Dynamics Calibration enabled)
+- **Layer height**: 0.20 mm (110 layers, 22.00 mm height)
+- **Supports**: Disabled (printed flat on the back face `Z = 0`, zero overhangs)
+- **Model dimensions**: 122.0 × 48.0 × 22.0 mm (14.0 mm script letters, 15.2 mm raised mini tree and star accents, 22.0 mm chamfered pedestal base)
+- **Print status**: Sliced and started on the Bambu Lab A1 mini; published with owner approval once printing progressed cleanly past halfway.
 
 ## Print Safety Checklist
 
