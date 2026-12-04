@@ -12,7 +12,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `index.html`: Interactive 3D STL viewer, download link, verified print log, and CadQuery source showcase.
 - [`examples/merry-christmas/`](./examples/merry-christmas/):
   - `merry_christmas.py`: Parametric CadQuery script for the mini 122 × 48 × 22 mm "Merry Christmas" tabletop gift sign with pedestal base, mini Christmas tree, and raised stars.
-  - `merry_christmas.stl`: Published binary STL mesh sliced and print-tested on the Bambu Lab A1 mini.
+  - `merry_christmas.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
   - `fonts/`: Bundled SIL OFL 1.1 `Pacifico-Regular.ttf` script font and `OFL.txt` license for reproducible cross-platform lettering.
   - `index.html`: Interactive 3D STL viewer, download link, slicer settings, and CadQuery source showcase.
 - [`tests/`](./tests/): Automated CadQuery geometry, stability, STL export, and published STL verification tests (`test_storage_bin.py`, `test_merry_christmas.py`).
@@ -87,7 +87,7 @@ Successfully printed using the exact binary STL committed in [`examples/storage-
 
 ### Model 2: Mini Merry Christmas Gift Sign (`examples/merry-christmas/merry_christmas.stl`)
 
-Published using the exact binary STL committed in [`examples/merry-christmas/merry_christmas.stl`](./examples/merry-christmas/merry_christmas.stl):
+Successfully printed using the exact binary STL committed in [`examples/merry-christmas/merry_christmas.stl`](./examples/merry-christmas/merry_christmas.stl):
 
 - **Printer**: Bambu Lab A1 mini (180 × 180 × 180 mm build volume)
 - **Build plate**: Textured PEI plate
@@ -97,7 +97,7 @@ Published using the exact binary STL committed in [`examples/merry-christmas/mer
 - **Layer height**: 0.20 mm (110 layers, 22.00 mm height)
 - **Supports**: Disabled (printed flat on the back face `Z = 0`, zero overhangs)
 - **Model dimensions**: 122.0 × 48.0 × 22.0 mm (14.0 mm script letters, 15.2 mm raised mini tree and star accents, 22.0 mm chamfered pedestal base)
-- **Print status**: Sliced and started on the Bambu Lab A1 mini; published with owner approval once printing progressed cleanly past halfway.
+- **Outcome**: Successfully printed support-free on the Bambu Lab A1 mini using the exact published STL.
 
 ## Print Safety Checklist
 
