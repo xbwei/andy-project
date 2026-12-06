@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adjustable Phone Stand | 3D Printing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../site.css">
+  <style>
+    .model-wrap { max-width: 780px; }
+    .model-card { padding: 24px; }
+    .status-banner {
+      border-radius: 14px;
+      padding: 18px 20px;
+      background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      margin-bottom: 18px;
+    }
+    .status-banner h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+    .status-banner p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+    .info-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+    .info-list strong { color: var(--text-main); font-weight: 600; }
+    pre.cmd-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(9, 12, 21, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap model-wrap">
+    <a class="back-link" href="../../">← Back to 3D Printing</a>
+
+    <header>
+      <h1>Adjustable Phone Stand</h1>
+      <p>A 5-angle foldable ratchet smartphone stand sized for a large cased phone (165 × 83 × 12 mm) — built for kitchen recipes, dining table watching, and desk calls.</p>
+    </header>
+
+    <main>
+      <section class="card model-card" aria-label="Adjustable Phone Stand Details">
+        <div class="status-banner">
+          <h2>Ready for Review &amp; Test Print</h2>
+          <p>The parametric 5-part CadQuery assembly is verified for solid validity, zero-collision articulation across all five preset angles, charging cable clearance, and anti-tip stability. Once the first physical print in white PLA on the Bambu Lab A1 mini succeeds, the verified binary STL and interactive 3D viewer will be published here.</p>
+        </div>
+
+        <div class="actions">
+          <a class="btn" href="phone_stand.py">View CadQuery Python Code</a>
+        </div>
+
+        <ul class="info-list">
+          <li><strong>5 Adjustable Angles:</strong> 40° &amp; 50° (standing over kitchen counter), 60° (dining table), 69° &amp; 77° (upright desk &amp; video calls)</li>
+          <li><strong>Phone Fit:</strong> 15 mm deep cradle pocket fits a 12 mm cased phone in portrait or landscape, with a 110 mm backrest that clears the rear camera bump</li>
+          <li><strong>Charging &amp; Swipes:</strong> 24 mm centered bottom cutout with 33–70 mm cable clearance underneath and unobstructed swipe-up access</li>
+          <li><strong>Support-Free Single Plate:</strong> All 5 parts (base, cradle, prop arm, and 2 snap-fit hinge pins) fit on one 146 × 172 × 114 mm plate with zero supports and tool-free snap assembly</li>
+          <li><strong>Target Printer:</strong> Bambu Lab A1 mini (180 × 180 × 180 mm) · 0.4 mm nozzle · White PLA (~70–85 g)</li>
+          <li><strong>Suggested Slicer Settings:</strong> Bambu Studio · 0.20 mm Standard · 4 wall loops · 20% gyroid infill · Supports disabled</li>
+        </ul>
+
+        <pre class="cmd-box">uv run --python 3.11 --with cadquery python 3d-printing/examples/phone-stand/phone_stand.py --output 3d-printing/output/phone_stand.stl</pre>
+      </section>
+    </main>
+
+    <footer>
+      <p>Creative projects for learning and sharing.</p>
+    </footer>
+  </div>
+</body>
+</html>
