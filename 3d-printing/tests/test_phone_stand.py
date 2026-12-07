@@ -1,4 +1,4 @@
-"""Geometry, thread clearance, folding kinematics, stability, and export tests."""
+"""Geometry, thread engagement, folding kinematics, stability, and export tests."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ import cadquery as cq
 
 MODEL_DIR = Path(__file__).resolve().parents[1] / "examples" / "phone-stand"
 MODEL_PATH = MODEL_DIR / "phone_stand.py"
-PUBLISHED_STL_PATH = MODEL_DIR / "phone_stand.stl"
 
 _SPEC = importlib.util.spec_from_file_location("phone_stand", MODEL_PATH)
 assert _SPEC is not None and _SPEC.loader is not None
@@ -39,16 +38,21 @@ class PhoneStandGeometryTests(unittest.TestCase):
 
     def test_print_plate_validity_bed_contact_and_build_volume(self) -> None:
         metrics = self.plate_metrics
+        expected_bolt_len = (
+            phone_stand.KNOB_THICKNESS_MM
+            + phone_stand.BOLT_UNTHREADED_LEN_MM
+            + phone_stand.BOLT_THREADED_LEN_MM
+        )
 
         self.assertEqual(metrics["part_count"], 4)
         self.assertTrue(metrics["all_valid"])
         self.assertTrue(metrics["fits_a1_mini"])
         self.assertAlmostEqual(metrics["z_min_mm"], 0.0, places=4)
+        self.assertAlmostEqual(metrics["z_len_mm"], expected_bolt_len, places=2)
         self.assertLessEqual(metrics["x_len_mm"], 145.0)
         self.assertLessEqual(metrics["y_len_mm"], 115.0)
-        self.assertLessEqual(metrics["z_len_mm"], 85.0)
         self.assertGreater(metrics["total_volume_mm3"], 40000.0)
-        self.assertLess(metrics["total_volume_mm3"], 68000.0)
+        self.assertLess(metrics["total_volume_mm3"], 70000.0)
 
         for name, wp in self.plate_parts.items():
             with self.subTest(part=name):
@@ -58,6 +62,56 @@ class PhoneStandGeometryTests(unittest.TestCase):
                 self.assertGreaterEqual(len(bottom_faces), 1)
                 for face in bottom_faces:
                     self.assertAlmostEqual(face.Center().z, 0.0, places=4)
+
+    def test_bolt_and_nut_have_real_mating_helical_threads(self) -> None:
+        """Verify bolt reaches full threaded length and physically engages the nut threads."""
+        bolt = phone_stand.build_bolt()
+        nut = phone_stand.build_nut()
+        bolt_bb = bolt.val().BoundingBox()
+        expected_len = (
+            phone_stand.KNOB_THICKNESS_MM
+            + phone_stand.BOLT_UNTHREADED_LEN_MM
+            + phone_stand.BOLT_THREADED_LEN_MM
+        )
+        self.assertAlmostEqual(bolt_bb.zmin, 0.0, places=4)
+        self.assertAlmostEqual(bolt_bb.zmax, expected_len, places=2)
+
+        # Probe bolt outer radius along +X (Y=0) across 1 pitch to confirm real thread ridges
+        radii_bolt = []
+        for i in range(10):
+            z = phone_stand.KNOB_THICKNESS_MM + phone_stand.BOLT_UNTHREADED_LEN_MM + 1.0 + i * 0.2
+            bar = (
+                cq.Workplane("XY")
+                .center(3.0, 0.0)
+                .rect(6.0, 0.1)
+                .extrude(0.1)
+                .translate((0.0, 0.0, z - 0.05))
+            )
+            radii_bolt.append(bolt.val().intersect(bar.val()).BoundingBox().xmax)
+        self.assertGreater(max(radii_bolt) - min(radii_bolt), 0.65)
+
+        # Probe nut inner bore radius along +X (Y=0) across 1 pitch to confirm real internal threads
+        radii_nut = []
+        for i in range(10):
+            z = 1.0 + i * 0.2
+            bar = (
+                cq.Workplane("XY")
+                .center(4.0, 0.0)
+                .rect(4.0, 0.1)
+                .extrude(0.1)
+                .translate((0.0, 0.0, z - 0.05))
+            )
+            radii_nut.append(nut.val().intersect(bar.val()).BoundingBox().xmin)
+        self.assertGreater(max(radii_nut) - min(radii_nut), 0.65)
+
+        # In-phase seating at z = 70.0 mm must clear with 0.000 mm^3 overlap;
+        # shifting nut by half-pitch (1.0 mm) must engage threads solidly (> 15 mm^3).
+        nut_mated = nut.translate(
+            (0.0, 0.0, phone_stand.KNOB_THICKNESS_MM + phone_stand.LEG_OUTER_WIDTH_MM + 1.0)
+        )
+        self.assertLess(_solid_overlap_volume(bolt, nut_mated), 1e-3)
+        nut_shifted = nut_mated.translate((0.0, 0.0, phone_stand.THREAD_PITCH_MM / 2.0))
+        self.assertGreater(_solid_overlap_volume(bolt, nut_shifted), 15.0)
 
     def test_print_plate_parts_have_safe_xy_spacing(self) -> None:
         """Verify all 4 printed parts sit cleanly separated on the build plate."""
@@ -76,8 +130,12 @@ class PhoneStandGeometryTests(unittest.TestCase):
 
     def test_folded_and_open_poses_assemble_collision_free_including_threads(self) -> None:
         """Verify zero solid interference across folded + open angles and helical threads."""
-        # 1. Folded compact pocket pose
         folded = phone_stand.build_assembled_parts(folded=True)
+        # Confirm bolt threaded tip extends completely past the outer face of the nut
+        self.assertGreater(
+            folded["bolt"].val().BoundingBox().xmax,
+            folded["nut"].val().BoundingBox().xmax,
+        )
         for name_a, name_b in combinations(folded.keys(), 2):
             with self.subTest(pose="folded", pair=(name_a, name_b)):
                 overlap = _solid_overlap_volume(folded[name_a], folded[name_b])
@@ -87,10 +145,8 @@ class PhoneStandGeometryTests(unittest.TestCase):
                     f"Folded collision between {name_a} and {name_b}: {overlap:.3f} mm^3",
                 )
 
-        # 2. Standing working poses (cooking, dining, upright) with portrait & landscape phones
         for angle_deg in phone_stand.PRESET_ANGLES_DEG:
             assembled = phone_stand.build_assembled_parts(angle_deg=angle_deg)
-            # Both feet must touch Z = 0 simultaneously before stability is evaluated
             self.assertAlmostEqual(
                 assembled["cradle"].val().BoundingBox().zmin, 0.0, delta=0.05
             )
@@ -177,36 +233,6 @@ class PhoneStandGeometryTests(unittest.TestCase):
                 max(zs) - min(zs), self.plate_metrics["z_len_mm"], places=2
             )
             self.assertAlmostEqual(min(zs), 0.0, places=3)
-
-    def test_published_binary_stl_matches_verified_dimensions(self) -> None:
-        self.assertTrue(PUBLISHED_STL_PATH.is_file())
-        data = PUBLISHED_STL_PATH.read_bytes()
-        self.assertGreater(len(data), 84)
-
-        tri_count = struct.unpack("<I", data[80:84])[0]
-        self.assertGreater(tri_count, 1000)
-        self.assertEqual(len(data), 84 + tri_count * 50)
-
-        xs, ys, zs = [], [], []
-        offset = 84
-        for _ in range(tri_count):
-            vals = struct.unpack_from("<12fH", data, offset)
-            offset += 50
-            for idx in (3, 6, 9):
-                xs.append(vals[idx])
-                ys.append(vals[idx + 1])
-                zs.append(vals[idx + 2])
-
-        self.assertAlmostEqual(
-            max(xs) - min(xs), self.plate_metrics["x_len_mm"], places=2
-        )
-        self.assertAlmostEqual(
-            max(ys) - min(ys), self.plate_metrics["y_len_mm"], places=2
-        )
-        self.assertAlmostEqual(
-            max(zs) - min(zs), self.plate_metrics["z_len_mm"], places=2
-        )
-        self.assertAlmostEqual(min(zs), 0.0, places=3)
 
 
 if __name__ == "__main__":

@@ -16,9 +16,8 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `fonts/`: Bundled SIL OFL 1.1 `Pacifico-Regular.ttf` script font and `OFL.txt` license for reproducible cross-platform lettering.
   - `index.html`: Interactive 3D STL viewer, download link, slicer settings, and CadQuery source showcase.
 - [`examples/phone-stand/`](./examples/phone-stand/):
-  - `phone_stand.py`: Parametric CadQuery script for the compact folding thumbscrew phone stand (nested inner cradle, outer folding leg, and 3D-printed M8 × 2.0 mm thumbscrew + knurled nut, support-free on one 131.6 × 96.5 × 67.5 mm A1 mini plate).
-  - `phone_stand.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
-  - `index.html`: Interactive 3D STL viewer, download link, verified print log, and CadQuery source showcase.
+  - `phone_stand.py`: Parametric CadQuery script for the compact folding thumbscrew phone stand (nested inner cradle, outer folding leg, and 3D-printed M8 × 2.0 mm thumbscrew + knurled nut, ~43 g PLA, support-free on one 132 × 97 × 81 mm A1 mini plate).
+  - `index.html`: Design overview, suggested slicer settings, and CadQuery source link (awaiting first physical test print before publishing the verified binary STL).
 - [`tests/`](./tests/): Automated CadQuery geometry, stability, STL export, and published STL verification tests (`test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`).
 
 ## Standard Workflow for Future 3D Printing Projects
@@ -105,21 +104,6 @@ Successfully printed using the exact binary STL committed in [`examples/merry-ch
 - **Supports**: Disabled (printed flat on the back face `Z = 0`, zero overhangs)
 - **Model dimensions**: 122.0 × 48.0 × 22.0 mm (14.0 mm script letters, 15.2 mm raised mini tree and star accents, 22.0 mm chamfered pedestal base)
 - **Outcome**: Successfully printed support-free on the Bambu Lab A1 mini using the exact published STL.
-
-### Model 3: Compact Folding Phone Stand (`examples/phone-stand/phone_stand.stl`)
-
-Successfully printed using the exact binary STL committed in [`examples/phone-stand/phone_stand.stl`](./examples/phone-stand/phone_stand.stl):
-
-- **Printer**: Bambu Lab A1 mini (180 × 180 × 180 mm build volume)
-- **Build plate**: Textured PEI plate
-- **Nozzle**: 0.4 mm
-- **Filament**: White PLA (external spool, 49.66 g / 16.65 m sliced)
-- **Slicer**: Bambu Studio (2h 10m total, Auto Bed Leveling and Flow Dynamics Calibration enabled)
-- **Layer height**: 0.16 mm (0.20 mm initial layer, 422 layers, 67.56 mm max height)
-- **Wall loops & infill**: 4 wall loops, 20% Gyroid infill, 5 mm outer brim (peeled/trimmed cleanly after printing)
-- **Supports**: Disabled (inner cradle prints on its side with 0° overhangs; outer leg uses 45° teardrop hinge bores; M8 × 2.0 mm thumbscrew and knurled nut use 45° trapezoidal flanks)
-- **Print plate dimensions**: 131.6 × 96.5 × 67.5 mm (4 parts on one plate; folds to 63 × 97 mm, steplessly locks ~40°–68° for a 165 × 83 × 12 mm cased phone in portrait or landscape)
-- **Outcome**: Successfully printed support-free in white PLA on the Bambu Lab A1 mini using the exact published STL.
 
 ## Print Safety Checklist
 

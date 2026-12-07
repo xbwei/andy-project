@@ -73,10 +73,11 @@ NUT_THICKNESS_MM = 7.5
 KNOB_FLUTE_COUNT = 12
 KNOB_FLUTE_RADIUS_MM = 1.4
 
-# Bolt shaft spans LEG_OUTER_WIDTH_MM + nut thickness + 1.5 mm lead-in
+# Bolt shaft spans LEG_OUTER_WIDTH_MM + nut thickness + generous thread engagement
 BOLT_UNTHREADED_LEN_MM = LEG_OUTER_WIDTH_MM - 2.0
-BOLT_THREADED_LEN_MM = NUT_THICKNESS_MM + 4.0
+BOLT_THREADED_LEN_MM = NUT_THICKNESS_MM + 6.0
 BOLT_TOTAL_SHAFT_LEN_MM = BOLT_UNTHREADED_LEN_MM + BOLT_THREADED_LEN_MM
+BOLT_THREAD_FIT_TRIM_MM = 0.04  # Extra 0.04 mm radial ease for smooth hand twisting in PLA
 
 # Print plate spacing (millimeters)
 PLATE_GAP_MM = 8.0
@@ -431,33 +432,42 @@ def build_leg(
 
 
 def build_bolt() -> cq.Workplane:
-    """Build the 3D-printed M10 x 2.5 mm coarse thumbscrew bolt upright on Z = 0."""
+    """Build the 3D-printed M8 x 2.0 mm coarse thumbscrew bolt upright on Z = 0."""
     knob = _knurled_knob(KNOB_DIAM_MM, KNOB_THICKNESS_MM)
 
-    # Smooth unthreaded pivot shank (Ø 10.0 mm -> 0.3 mm radial clearance in 10.6 mm bore)
+    major_r = THREAD_MAJOR_DIAM_MM / 2.0 - BOLT_THREAD_FIT_TRIM_MM
+    minor_r = major_r - THREAD_DEPTH_MM
+    thread_z0 = KNOB_THICKNESS_MM + BOLT_UNTHREADED_LEN_MM
+    tip_z = thread_z0 + BOLT_THREADED_LEN_MM
+
+    # Smooth unthreaded pivot shank stops 0.5 mm below thread_z0 with radius
+    # slightly inset from major_r so OCCT never encounters a tangent seam with
+    # the helical thread crests; continuous minor-radius core runs to tip_z.
     shank = (
         cq.Workplane("XY")
         .workplane(offset=KNOB_THICKNESS_MM - 0.5)
-        .circle(THREAD_MAJOR_DIAM_MM / 2.0)
-        .extrude(BOLT_UNTHREADED_LEN_MM + 1.0)
+        .circle(major_r - 0.05)
+        .extrude(BOLT_UNTHREADED_LEN_MM)
+    )
+    core = (
+        cq.Workplane("XY")
+        .workplane(offset=KNOB_THICKNESS_MM - 0.5)
+        .circle(minor_r + 0.05)
+        .extrude(BOLT_UNTHREADED_LEN_MM + BOLT_THREADED_LEN_MM + 0.5)
     )
 
-    # Coarse 45 deg helical thread at top end (0.5 mm overlap into shank for clean union)
-    thread_z0 = KNOB_THICKNESS_MM + BOLT_UNTHREADED_LEN_MM
-    major_r = THREAD_MAJOR_DIAM_MM / 2.0
-    minor_r = major_r - THREAD_DEPTH_MM
+    # Coarse 45 deg helical thread extending cleanly from thread_z0 to tip_z
     threads = _build_helical_thread_solid(
         major_radius=major_r,
         minor_radius=minor_r,
         pitch=THREAD_PITCH_MM,
-        length=BOLT_THREADED_LEN_MM + 0.5,
-        z_start=thread_z0 - 0.5,
+        length=BOLT_THREADED_LEN_MM,
+        z_start=thread_z0,
     )
 
-    bolt = knob.union(shank).union(threads)
+    bolt = knob.union(shank).union(core).union(threads)
 
     # Gentle 45-degree lead-in cone at the very tip of the bolt for easy threading
-    tip_z = thread_z0 + BOLT_THREADED_LEN_MM
     lead_cone = cq.Solid.makeCone(
         major_r + 1.0,
         minor_r - 0.1,
@@ -637,7 +647,7 @@ def build_assembled_parts(
         nut_w = (
             parts["nut"]
             .rotate((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), 90.0)
-            .translate((LEG_OUTER_WIDTH_MM / 2.0 + 0.5, 0.0, LEG_KNUCKLE_RADIUS_MM))
+            .translate((LEG_OUTER_WIDTH_MM / 2.0 + 1.0, 0.0, LEG_KNUCKLE_RADIUS_MM))
         )
         return {"leg": leg_w, "cradle": cradle_w, "bolt": bolt_w, "nut": nut_w}
 
@@ -668,7 +678,7 @@ def build_assembled_parts(
     nut_w = (
         parts["nut"]
         .rotate((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), 90.0)
-        .translate((LEG_OUTER_WIDTH_MM / 2.0 + 0.5, y_h, z_h))
+        .translate((LEG_OUTER_WIDTH_MM / 2.0 + 1.0, y_h, z_h))
     )
 
     return {"leg": leg_w, "cradle": cradle_w, "bolt": bolt_w, "nut": nut_w}
@@ -851,6 +861,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Validate geometry, clearances, and stability without writing an STL.",
     )
+    parser.add_argument(
+        "--bolt-only",
+        action="store_true",
+        help="Export only the M8 thumbscrew bolt instead of the full 4-part plate.",
+    )
     return parser.parse_args(argv)
 
 
@@ -891,7 +906,8 @@ def main(argv: list[str] | None = None) -> int:
         print("Check mode complete (no STL written).")
         return 0
 
-    exported = export_stl(build_print_plate(), args.output)
+    model = build_bolt() if args.bolt_only else build_print_plate()
+    exported = export_stl(model, args.output)
     print(f"Exported STL: {exported}")
     return 0
 
