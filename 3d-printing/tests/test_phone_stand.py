@@ -14,6 +14,7 @@ import cadquery as cq
 
 MODEL_DIR = Path(__file__).resolve().parents[1] / "examples" / "phone-stand"
 MODEL_PATH = MODEL_DIR / "phone_stand.py"
+PUBLISHED_STL_PATH = MODEL_DIR / "phone_stand.stl"
 
 _SPEC = importlib.util.spec_from_file_location("phone_stand", MODEL_PATH)
 assert _SPEC is not None and _SPEC.loader is not None
@@ -176,6 +177,36 @@ class PhoneStandGeometryTests(unittest.TestCase):
                 max(zs) - min(zs), self.plate_metrics["z_len_mm"], places=2
             )
             self.assertAlmostEqual(min(zs), 0.0, places=3)
+
+    def test_published_binary_stl_matches_verified_dimensions(self) -> None:
+        self.assertTrue(PUBLISHED_STL_PATH.is_file())
+        data = PUBLISHED_STL_PATH.read_bytes()
+        self.assertGreater(len(data), 84)
+
+        tri_count = struct.unpack("<I", data[80:84])[0]
+        self.assertGreater(tri_count, 1000)
+        self.assertEqual(len(data), 84 + tri_count * 50)
+
+        xs, ys, zs = [], [], []
+        offset = 84
+        for _ in range(tri_count):
+            vals = struct.unpack_from("<12fH", data, offset)
+            offset += 50
+            for idx in (3, 6, 9):
+                xs.append(vals[idx])
+                ys.append(vals[idx + 1])
+                zs.append(vals[idx + 2])
+
+        self.assertAlmostEqual(
+            max(xs) - min(xs), self.plate_metrics["x_len_mm"], places=2
+        )
+        self.assertAlmostEqual(
+            max(ys) - min(ys), self.plate_metrics["y_len_mm"], places=2
+        )
+        self.assertAlmostEqual(
+            max(zs) - min(zs), self.plate_metrics["z_len_mm"], places=2
+        )
+        self.assertAlmostEqual(min(zs), 0.0, places=3)
 
 
 if __name__ == "__main__":
