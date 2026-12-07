@@ -20,8 +20,8 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `index.html`: Interactive 3D STL viewer, download link, slicer settings, and CadQuery source showcase.
 - [`examples/phone-stand/`](./examples/phone-stand/):
   - `phone_stand.py`: Parametric CadQuery script for the compact folding thumbscrew phone stand (nested inner cradle, outer folding leg, and 3D-printed M8 × 2.0 mm thumbscrew + knurled nut, ~43 g PLA, support-free on one 132 × 97 × 81 mm A1 mini plate).
-  - `phone_stand.stl`: Ready-to-print binary STL mesh (validated by automated CAD/STL checks; awaiting physical print verification).
-  - `index.html`: Design overview, suggested slicer settings, and CadQuery source link (status remains Ready to Print until physically verified).
+  - `phone_stand.stl`: Verified binary STL mesh actually printed and assembled on the Bambu Lab A1 mini.
+  - `index.html`: Interactive 3D STL viewer, download link, verified print log, and CadQuery source showcase.
 - [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`).
 
 ## Four-Stage Validation Workflow
@@ -116,6 +116,21 @@ Successfully printed using the exact binary STL committed in [`examples/merry-ch
 - **Supports**: Disabled (printed flat on the back face `Z = 0`, zero overhangs)
 - **Model dimensions**: 122.0 × 48.0 × 22.0 mm (14.0 mm script letters, 15.2 mm raised mini tree and star accents, 22.0 mm chamfered pedestal base)
 - **Outcome**: Successfully printed support-free on the Bambu Lab A1 mini using the exact published STL.
+
+### Model 3: Compact Folding Phone Stand (`examples/phone-stand/phone_stand.stl`)
+
+Successfully printed and physically assembled using the exact 4-part geometry committed in [`examples/phone-stand/phone_stand.stl`](./examples/phone-stand/phone_stand.stl):
+
+- **Printer**: Bambu Lab A1 mini (180 × 180 × 180 mm build volume)
+- **Build plate**: Textured PEI plate
+- **Nozzle**: 0.4 mm
+- **Filament**: White PLA (~43 g full 4-part plate; ~4.4 g standalone bolt)
+- **Slicer**: Bambu Studio
+- **Layer height**: 0.16 mm (0.20 mm initial layer) for crisp M8 × 2.0 mm helical threads
+- **Wall loops & infill**: 4 wall loops · 20% Gyroid infill
+- **Bed adhesion & supports**: Supports disabled; 5 mm outer brim recommended for the vertical 80.5 mm bolt
+- **Model dimensions**: 131.6 × 96.5 × 80.5 mm 4-part plate (nested inner cradle, outer U-frame leg, M8 × 2.0 mm thumbscrew bolt, knurled nut)
+- **Outcome**: Successfully printed support-free and physically assembled on the Bambu Lab A1 mini with smooth M8 × 2.0 mm thread engagement and stepless angle locking.
 
 ## Print Safety Checklist
 
