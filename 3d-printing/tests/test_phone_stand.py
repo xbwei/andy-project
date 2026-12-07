@@ -74,8 +74,8 @@ class PhoneStandGeometryTests(unittest.TestCase):
         back_slice = self.model.section(height=50.0)
         self.assertEqual(len(back_slice.wires().vals()), 1)
 
-    def test_all_three_grooves_fit_portrait_and_landscape_without_collision(self) -> None:
-        """Verify 165 x 83 x 12 mm cased phone rests cleanly in all 3 grooves."""
+    def test_all_three_grooves_fit_and_lock_portrait_and_landscape(self) -> None:
+        """Verify zero nominal overlap AND positive retaining-ridge contact in all 3 grooves."""
         specs = phone_stand.compute_groove_specs()
         self.assertEqual(len(specs), 3)
 
@@ -85,20 +85,41 @@ class PhoneStandGeometryTests(unittest.TestCase):
             self.assertGreaterEqual(spec["portrait_contact_len_mm"], 80.0)
             self.assertLessEqual(spec["portrait_contact_len_mm"], 115.0)
 
+            # Retaining ridge must rise above the phone's bottom-front corner B
+            self.assertGreater(spec["ridge_top_z_mm"], spec["z_front_corner_mm"] + 2.0)
+
             for orient in ("portrait", "landscape"):
                 with self.subTest(groove=idx, orientation=orient):
-                    phone = phone_stand.build_phone_solid(
-                        groove_index=idx, orientation=orient, clearance_mm=0.25
+                    phone_nominal = phone_stand.build_phone_solid(
+                        groove_index=idx,
+                        orientation=orient,
+                        clearance_mm=0.25,
+                        forward_shift_mm=0.0,
                     )
-                    overlap = _solid_overlap_volume(self.model, phone)
+                    nominal_overlap = _solid_overlap_volume(self.model, phone_nominal)
                     self.assertLess(
-                        overlap,
+                        nominal_overlap,
                         1e-3,
-                        f"Groove {idx} ({orient}) interfered with stand: {overlap:.3f} mm^3",
+                        f"Groove {idx} ({orient}) interfered with stand: {nominal_overlap:.3f} mm^3",
                     )
                     self.assertGreaterEqual(
-                        phone.val().BoundingBox().zmin,
+                        phone_nominal.val().BoundingBox().zmin,
                         phone_stand.DECK_FLOOR_Z_MM,
+                    )
+
+                    # Nudging the phone 1.0 mm forward (-Y) must immediately hit the retaining ridge
+                    phone_nudged = phone_stand.build_phone_solid(
+                        groove_index=idx,
+                        orientation=orient,
+                        clearance_mm=0.25,
+                        forward_shift_mm=1.0,
+                    )
+                    lock_overlap = _solid_overlap_volume(self.model, phone_nudged)
+                    self.assertGreater(
+                        lock_overlap,
+                        25.0,
+                        f"Groove {idx} ({orient}) did not engage retaining ridge on -1 mm shift "
+                        f"(overlap={lock_overlap:.2f} mm^3).",
                     )
 
     def test_standing_stability_across_all_grooves_and_orientations(self) -> None:

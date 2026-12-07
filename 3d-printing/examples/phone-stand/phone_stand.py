@@ -8,8 +8,8 @@ Design highlights:
 - Single solid piece (zero assembly, zero hinges, zero pins, zero supports)
 - Sleek sculpted 14 mm tilted backrest + flat stabilizing base (max overhang
   only 20 deg from vertical, 100% support-free on the Bambu Lab A1 mini)
-- Three smooth front positioning grooves (46 deg cooking, 58 deg dining,
-  70 deg upright) working in both portrait and landscape orientations
+- Three parametrically derived front retaining ridges that lock the cased phone
+  directly at 46 deg (cooking), 58 deg (dining), and 70 deg (upright)
 - Centered 24 mm swipe-up recess for unobstructed bottom gesture access
 - Rounded wipe-clean white PLA silhouette for kitchen counters and tables
 
@@ -50,14 +50,10 @@ CORNER_RADIUS_MM = 8.0
 # 70 deg: upright desk viewing / video calls
 PRESET_ANGLES_DEG: tuple[float, ...] = (46.0, 58.0, 70.0)
 
-# Front lip and intermediate wave-ridge geometry (millimeters)
-FRONT_LIP_CREST_Y_MM = 11.0
-FRONT_LIP_TOP_Z_MM = 18.0
-RIDGE2_CREST_Y_MM = 41.0
-RIDGE2_TOP_Z_MM = 16.5
-RIDGE3_CREST_Y_MM = 61.0
-RIDGE3_TOP_Z_MM = 16.0
-RIDGE_HALF_WIDTH_MM = 4.0
+# Parametric retaining-ridge geometry derived directly from each groove's phone contact
+RIDGE_CATCH_OVERHEIGHT_MM = 2.6  # Ridge rises 2.6 mm above the phone's bottom-front corner B
+RIDGE_CREST_WIDTH_MM = 2.4
+RIDGE_FRONT_SLOPE_DEG = 60.0  # Steep clean upward ramp (0 deg overhang)
 
 # Centered front swipe-up / Home-bar recess (cuts ridges smoothly down to deck floor)
 SWIPE_NOTCH_WIDTH_MM = 24.0
@@ -87,10 +83,40 @@ def backrest_top_cap_geometry(
     y_top = backrest_foot_y + backrest_rise_z / math.tan(th)
     z_top = deck_floor_z + backrest_rise_z
     r_top = backrest_thickness / 2.0
-    # Center of the circular top cap tangent to both front and rear 70 deg faces
+    # Center of the circular top cap tangent to both front and rear backrest faces
     cap_cy = y_top + r_top * math.sin(th)
     cap_cz = z_top - r_top * math.cos(th)
     return (y_top, z_top, cap_cy, cap_cz, r_top)
+
+
+def _solve_landscape_contact_pose(
+    catch_y: float,
+    backrest_foot_y: float,
+    backrest_angle_deg: float,
+) -> tuple[float, float]:
+    """Solve exact (angle_deg, y_back_corner_mm) for a landscape phone caught at `catch_y`.
+
+    The 83 mm tall x 12 mm thick landscape phone rests with:
+    - bottom-back corner A at (y_a, deck_floor_z)
+    - bottom-front corner B touching the retaining wall at Y = catch_y (y_a - t*sin(th) = catch_y)
+    - top-back corner leaning against the 70 deg backrest plane through backrest_foot_y.
+    """
+    back_rad = math.radians(backrest_angle_deg)
+    sin_b = math.sin(back_rad)
+    # Equation: f(th) = h * sin(back_rad - th) - (backrest_foot_y - (catch_y + t * sin(th))) * sin_b = 0
+    lo = math.radians(20.0)
+    hi = back_rad
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        y_a = catch_y + PHONE_THICKNESS_MM * math.sin(mid)
+        lhs = PHONE_WIDTH_MM * math.sin(back_rad - mid)
+        rhs = (backrest_foot_y - y_a) * sin_b
+        if lhs > rhs:
+            lo = mid
+        else:
+            hi = mid
+    th = 0.5 * (lo + hi)
+    return (math.degrees(th), catch_y + PHONE_THICKNESS_MM * math.sin(th))
 
 
 def compute_groove_specs(
@@ -101,7 +127,7 @@ def compute_groove_specs(
     backrest_angle_deg: float = BACKREST_ANGLE_DEG,
     backrest_thickness: float = BACKREST_THICKNESS_MM,
 ) -> list[dict[str, float]]:
-    """Compute exact portrait & landscape resting geometry for each of the 3 grooves."""
+    """Compute coupled phone poses and retaining-ridge geometry for all 3 grooves."""
     _, _, cap_cy, cap_cz, r_top = backrest_top_cap_geometry(
         backrest_foot_y=backrest_foot_y,
         deck_floor_z=deck_floor_z,
@@ -109,7 +135,6 @@ def compute_groove_specs(
         backrest_angle_deg=backrest_angle_deg,
         backrest_thickness=backrest_thickness,
     )
-    back_rad = math.radians(backrest_angle_deg)
     specs: list[dict[str, float]] = []
 
     for idx, port_deg in enumerate(angles_deg, start=1):
@@ -117,13 +142,16 @@ def compute_groove_specs(
         # Exact tangent line from (y_a, deck_floor_z) to rounded backrest top cap
         y_a = cap_cy - (cap_cz - deck_floor_z) / math.tan(th) - r_top / math.sin(th)
         y_b = y_a - PHONE_THICKNESS_MM * math.sin(th)
-        # Distance from bottom-back corner to tangency point along phone back
+        z_b = deck_floor_z + PHONE_THICKNESS_MM * math.cos(th)
+        ridge_top_z = z_b + RIDGE_CATCH_OVERHEIGHT_MM
         contact_len = (cap_cy - y_a) * math.cos(th) + (cap_cz - deck_floor_z) * math.sin(th)
 
-        # Exact landscape resting angle (83 mm tall phone leaning against 70 deg backrest)
-        sin_delta = (backrest_foot_y - y_a) * math.sin(back_rad) / PHONE_WIDTH_MM
-        sin_delta = max(0.0, min(1.0, sin_delta))
-        land_deg = backrest_angle_deg - math.degrees(math.asin(sin_delta))
+        # Solve exact landscape pose locked against this same retaining wall at Y = y_b
+        land_deg, land_y_a = _solve_landscape_contact_pose(
+            catch_y=y_b,
+            backrest_foot_y=backrest_foot_y,
+            backrest_angle_deg=backrest_angle_deg,
+        )
 
         specs.append(
             {
@@ -131,7 +159,11 @@ def compute_groove_specs(
                 "portrait_angle_deg": port_deg,
                 "landscape_angle_deg": land_deg,
                 "y_back_corner_mm": y_a,
+                "landscape_y_back_corner_mm": land_y_a,
                 "y_front_corner_mm": y_b,
+                "z_front_corner_mm": z_b,
+                "ridge_catch_y_mm": y_b,
+                "ridge_top_z_mm": ridge_top_z,
                 "portrait_contact_len_mm": contact_len,
             }
         )
@@ -148,7 +180,7 @@ def validate_parameters(
     corner_radius: float = CORNER_RADIUS_MM,
     swipe_notch_width: float = SWIPE_NOTCH_WIDTH_MM,
 ) -> None:
-    """Validate key minimalist stand dimensions before building geometry."""
+    """Validate key minimalist stand dimensions and ridge clearances."""
     for name, value in (
         ("stand_width", stand_width),
         ("stand_length", stand_length),
@@ -196,6 +228,42 @@ def validate_parameters(
             f"stand_length ({stand_length:.1f} mm)."
         )
 
+    # Verify the derived retaining ridges fit in order with positive floor & overhead clearance
+    specs = compute_groove_specs(
+        deck_floor_z=deck_floor_z,
+        backrest_rise_z=backrest_rise_z,
+        backrest_angle_deg=backrest_angle_deg,
+        backrest_thickness=backrest_thickness,
+    )
+    if specs[0]["ridge_catch_y_mm"] < 12.0:
+        raise ValueError("Front lip is too narrow for the frontmost viewing groove.")
+
+    slope_tan = math.tan(math.radians(RIDGE_FRONT_SLOPE_DEG))
+    for prev_spec, next_spec in zip(specs, specs[1:]):
+        ridge_h = next_spec["ridge_top_z_mm"] - deck_floor_z
+        front_foot_y = (
+            next_spec["ridge_catch_y_mm"]
+            - RIDGE_CREST_WIDTH_MM
+            - ridge_h / slope_tan
+        )
+        if front_foot_y <= prev_spec["y_back_corner_mm"] + 1.0:
+            raise ValueError(
+                f"Retaining ridge {int(next_spec['groove_index'])} crowds "
+                f"groove {int(prev_spec['groove_index'])} floor."
+            )
+        # Ensure previous groove's phone back passes cleanly above next ridge crest
+        for ang_key, ya_key in (
+            ("portrait_angle_deg", "y_back_corner_mm"),
+            ("landscape_angle_deg", "landscape_y_back_corner_mm"),
+        ):
+            dy = next_spec["ridge_catch_y_mm"] - prev_spec[ya_key]
+            phone_back_z = deck_floor_z + dy * math.tan(math.radians(prev_spec[ang_key]))
+            if phone_back_z <= next_spec["ridge_top_z_mm"] + 1.0:
+                raise ValueError(
+                    f"Groove {int(prev_spec['groove_index'])} ({ang_key}) interferes "
+                    f"with ridge {int(next_spec['groove_index'])}."
+                )
+
 
 def _side_profile_points(
     stand_length: float = STAND_LENGTH_MM,
@@ -205,7 +273,7 @@ def _side_profile_points(
     backrest_angle_deg: float = BACKREST_ANGLE_DEG,
     backrest_thickness: float = BACKREST_THICKNESS_MM,
 ) -> list[tuple[float, float]]:
-    """Build the sleek minimalist side profile (Y, Z) with 3 rounded wave grooves."""
+    """Build the sleek minimalist side profile (Y, Z) with coupled retaining ridges."""
     y_top, z_top, cap_cy, cap_cz, r_top = backrest_top_cap_geometry(
         backrest_foot_y=backrest_foot_y,
         deck_floor_z=deck_floor_z,
@@ -213,42 +281,60 @@ def _side_profile_points(
         backrest_angle_deg=backrest_angle_deg,
         backrest_thickness=backrest_thickness,
     )
+    specs = compute_groove_specs(
+        backrest_foot_y=backrest_foot_y,
+        deck_floor_z=deck_floor_z,
+        backrest_rise_z=backrest_rise_z,
+        backrest_angle_deg=backrest_angle_deg,
+        backrest_thickness=backrest_thickness,
+    )
     th = math.radians(backrest_angle_deg)
-    # Rear face of the tilted backrest runs parallel to front face (only 20 deg overhang!)
-    # and blends cleanly into the 10 mm thick rear stabilizing base tail.
     rear_foot_y = backrest_foot_y + backrest_thickness / math.sin(th)
+    slope_tan = math.tan(math.radians(RIDGE_FRONT_SLOPE_DEG))
+
+    # Front lip (Groove 1 catch wall sits directly at specs[0]['ridge_catch_y_mm'])
+    lip1_y = specs[0]["ridge_catch_y_mm"]
+    lip1_z = specs[0]["ridge_top_z_mm"]
 
     pts: list[tuple[float, float]] = [
         # Flat base on Z = 0 from rear tail (stand_length) to front nose (0)
         (stand_length, 0.0),
         (0.0, 0.0),
-        # Front curved nose rising smoothly into Front Lip 1
+        # Smooth rounded front nose rising to Front Lip 1 catching Groove 1 at Y = lip1_y
         (0.0, 12.0),
-        (2.5, 16.0),
-        (6.0, FRONT_LIP_TOP_Z_MM),
-        (FRONT_LIP_CREST_Y_MM, FRONT_LIP_TOP_Z_MM),
-        (14.5, 16.5),
-        (17.5, deck_floor_z),
-        # Groove 1 flat floor (46 deg cooking)
-        (RIDGE2_CREST_Y_MM - RIDGE_HALF_WIDTH_MM, deck_floor_z),
-        # Wave Ridge 2 (rounded catch crest for 58 deg dining)
-        (RIDGE2_CREST_Y_MM - 2.0, RIDGE2_TOP_Z_MM - 1.0),
-        (RIDGE2_CREST_Y_MM - 0.8, RIDGE2_TOP_Z_MM),
-        (RIDGE2_CREST_Y_MM + 0.8, RIDGE2_TOP_Z_MM),
-        (RIDGE2_CREST_Y_MM + 2.0, RIDGE2_TOP_Z_MM - 1.0),
-        (RIDGE2_CREST_Y_MM + RIDGE_HALF_WIDTH_MM, deck_floor_z),
-        # Groove 2 flat floor (58 deg dining)
-        (RIDGE3_CREST_Y_MM - RIDGE_HALF_WIDTH_MM, deck_floor_z),
-        # Wave Ridge 3 (rounded catch crest for 70 deg upright)
-        (RIDGE3_CREST_Y_MM - 2.0, RIDGE3_TOP_Z_MM - 1.0),
-        (RIDGE3_CREST_Y_MM - 0.8, RIDGE3_TOP_Z_MM),
-        (RIDGE3_CREST_Y_MM + 0.8, RIDGE3_TOP_Z_MM),
-        (RIDGE3_CREST_Y_MM + 2.0, RIDGE3_TOP_Z_MM - 1.0),
-        (RIDGE3_CREST_Y_MM + RIDGE_HALF_WIDTH_MM, deck_floor_z),
-        # Groove 3 flat floor leading straight up the 70 deg backrest front face
-        (backrest_foot_y, deck_floor_z),
-        (y_top, z_top),
+        (2.5, 17.5),
+        (6.5, lip1_z),
+        (lip1_y - 1.2, lip1_z),
+        (lip1_y, lip1_z - 1.2),
+        (lip1_y, deck_floor_z),
     ]
+
+    # Intermediate retaining ridges for Groove 2 and Groove 3:
+    # Each vertical rear catch face sits directly at Y = ridge_catch_y_mm (locking
+    # corner B of the 12 mm phone) with a chamfered crest and clean 60 deg front ramp.
+    for spec in specs[1:]:
+        catch_y = spec["ridge_catch_y_mm"]
+        top_z = spec["ridge_top_z_mm"]
+        crest_front_y = catch_y - RIDGE_CREST_WIDTH_MM
+        front_foot_y = crest_front_y - (top_z - deck_floor_z) / slope_tan
+        pts.extend(
+            [
+                (front_foot_y, deck_floor_z),
+                (crest_front_y - 0.6, top_z - 1.0),
+                (crest_front_y, top_z),
+                (catch_y - 0.8, top_z),
+                (catch_y, top_z - 0.8),
+                (catch_y, deck_floor_z),
+            ]
+        )
+
+    # Groove 3 flat floor leading straight up the 70 deg backrest front face
+    pts.extend(
+        [
+            (backrest_foot_y, deck_floor_z),
+            (y_top, z_top),
+        ]
+    )
 
     # Full semicircular rounded top cap (180 deg from front slope tangent to rear slope tangent)
     start_ang = math.radians(backrest_angle_deg + 90.0)
@@ -329,9 +415,16 @@ def build_phone_stand(
 
     # 3. Cut the centered smooth trapezoid finger/Home-swipe notch across the front ridges
     if swipe_notch_width > 0.0:
+        specs = compute_groove_specs(
+            deck_floor_z=deck_floor_z,
+            backrest_rise_z=backrest_rise_z,
+            backrest_angle_deg=backrest_angle_deg,
+            backrest_thickness=backrest_thickness,
+        )
+        max_ridge_z = max(s["ridge_top_z_mm"] for s in specs)
         half_n = swipe_notch_width / 2.0
         ch = SWIPE_NOTCH_CHAMFER_MM
-        notch_top_z = FRONT_LIP_TOP_Z_MM + 4.0
+        notch_top_z = max_ridge_z + 4.0
         notch_pts = [
             (-half_n, deck_floor_z),
             (half_n, deck_floor_z),
@@ -352,9 +445,16 @@ def build_phone_stand(
 
 
 def build_phone_solid(
-    groove_index: int = 2, orientation: str = "portrait", clearance_mm: float = 0.25
+    groove_index: int = 2,
+    orientation: str = "portrait",
+    clearance_mm: float = 0.25,
+    forward_shift_mm: float = 0.0,
 ) -> cq.Workplane:
-    """Build a 165 x 83 x 12 mm cased phone resting in Groove 1, 2, or 3."""
+    """Build a 165 x 83 x 12 mm cased phone resting in Groove 1, 2, or 3.
+
+    Use `clearance_mm > 0` to test collision-free seating and `forward_shift_mm > 0`
+    (shifting toward -Y) to verify positive retaining-ridge contact.
+    """
     if groove_index not in (1, 2, 3):
         raise ValueError(f"groove_index must be 1, 2, or 3 (got {groove_index}).")
     if orientation not in ("portrait", "landscape"):
@@ -363,28 +463,38 @@ def build_phone_solid(
         )
 
     spec = compute_groove_specs()[groove_index - 1]
-    theta_deg = (
-        spec["portrait_angle_deg"]
-        if orientation == "portrait"
-        else spec["landscape_angle_deg"]
-    )
-    y_a = spec["y_back_corner_mm"]
-    w = PHONE_WIDTH_MM if orientation == "portrait" else PHONE_HEIGHT_MM
-    h = PHONE_HEIGHT_MM if orientation == "portrait" else PHONE_WIDTH_MM
+    if orientation == "portrait":
+        theta_deg = spec["portrait_angle_deg"]
+        y_a = spec["y_back_corner_mm"]
+        w, h = PHONE_WIDTH_MM, PHONE_HEIGHT_MM
+    else:
+        theta_deg = spec["landscape_angle_deg"]
+        y_a = spec["landscape_y_back_corner_mm"]
+        w, h = PHONE_HEIGHT_MM, PHONE_WIDTH_MM
     t = PHONE_THICKNESS_MM
 
     # Local phone frame: back face at Y = 0, front face at Y = -t, bottom at Z = 0, top at Z = h
+    # Keep a sharp bottom-front corner (fillet only the screen/back corners in XZ if needed,
+    # or small 2 mm bevel) so contact testing matches real cased phone edges.
     phone_local = (
         cq.Workplane("XY")
-        .center(0.0, -(t / 2.0 + clearance_mm))
+        .center(0.0, -t / 2.0)
         .rect(w, t)
         .extrude(h)
         .edges("|Y")
         .fillet(8.0)
     )
+    # Lift purely in +Z by `clearance_mm` to clear the deck floor & sloped backrest
+    # without pushing into the backrest (+Y) or retaining ridge (-Y).
     return (
         phone_local.rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), theta_deg - 90.0)
-        .translate((0.0, y_a, DECK_FLOOR_Z_MM + clearance_mm))
+        .translate(
+            (
+                0.0,
+                y_a - forward_shift_mm,
+                DECK_FLOOR_Z_MM + clearance_mm,
+            )
+        )
     )
 
 
@@ -396,13 +506,19 @@ def evaluate_stability(
 ) -> dict[str, float]:
     """Compute combined center of mass and forward/backward tipping angles."""
     spec = compute_groove_specs()[groove_index - 1]
-    theta_deg = (
-        spec["portrait_angle_deg"]
-        if orientation == "portrait"
-        else spec["landscape_angle_deg"]
-    )
+    if orientation == "portrait":
+        theta_deg = spec["portrait_angle_deg"]
+        y_a = spec["y_back_corner_mm"]
+        phone_h = PHONE_HEIGHT_MM
+    elif orientation == "landscape":
+        theta_deg = spec["landscape_angle_deg"]
+        y_a = spec["landscape_y_back_corner_mm"]
+        phone_h = PHONE_WIDTH_MM
+    else:
+        raise ValueError(
+            f"orientation must be 'portrait' or 'landscape' (got {orientation})."
+        )
     th = math.radians(theta_deg)
-    y_a = spec["y_back_corner_mm"]
 
     solid = model.solids().val()
     stand_mass = float(solid.Volume()) * PLA_EFFECTIVE_DENSITY_G_PER_MM3
@@ -414,7 +530,6 @@ def evaluate_stability(
     moment_z = stand_mass * stand_com.z
 
     if phone_mass_g > 0.0:
-        phone_h = PHONE_HEIGHT_MM if orientation == "portrait" else PHONE_WIDTH_MM
         phone_y = (
             y_a
             + (phone_h / 2.0) * math.cos(th)
@@ -549,7 +664,9 @@ def main(argv: list[str] | None = None) -> int:
         p_stab = evaluate_stability(model, idx, orientation="portrait")
         l_stab = evaluate_stability(model, idx, orientation="landscape")
         print(
-            f"  Groove {idx}: portrait {spec['portrait_angle_deg']:4.1f} deg "
+            f"  Groove {idx} (catch Y={spec['ridge_catch_y_mm']:5.2f} mm, "
+            f"top Z={spec['ridge_top_z_mm']:5.2f} mm): "
+            f"portrait {spec['portrait_angle_deg']:4.1f} deg "
             f"(F/B tip {p_stab['forward_tip_deg']:4.1f}/{p_stab['backward_tip_deg']:4.1f} deg) | "
             f"landscape {spec['landscape_angle_deg']:4.1f} deg "
             f"(F/B tip {l_stab['forward_tip_deg']:4.1f}/{l_stab['backward_tip_deg']:4.1f} deg)"
