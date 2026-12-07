@@ -750,11 +750,12 @@ def evaluate_stability(
     com_y = moment_y / total_mass
     com_z = moment_z / total_mass
 
-    # Measure actual tabletop contact span from horizontal cross-sections near Z = 0.5 mm
-    cradle_contact_bb = assembled["cradle"].section(height=0.5).val().BoundingBox()
-    leg_contact_bb = assembled["leg"].section(height=0.5).val().BoundingBox()
-    y_front = cradle_contact_bb.ymin
-    y_rear = leg_contact_bb.ymax
+    # Measure conservative tabletop contact span right at Z = 0 (within 0.05 mm of Z = 0):
+    # taking the inner/center contact Y avoids overstating support from rounded surfaces above Z = 0.
+    cradle_contact_bb = assembled["cradle"].section(height=0.02).val().BoundingBox()
+    leg_contact_bb = assembled["leg"].section(height=0.02).val().BoundingBox()
+    y_front = 0.5 * (cradle_contact_bb.ymin + cradle_contact_bb.ymax)
+    y_rear = 0.5 * (leg_contact_bb.ymin + leg_contact_bb.ymax)
 
     forward_margin = com_y - y_front
     backward_margin = y_rear - com_y
