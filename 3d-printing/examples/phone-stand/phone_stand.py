@@ -557,27 +557,54 @@ def build_print_plate() -> cq.Workplane:
     )
 
 
-def _standing_kinematics(angle_deg: float) -> dict[str, float]:
-    """Compute standing world coordinates of hinge H, cradle foot, and leg foot."""
-    th = math.radians(angle_deg)
-    # Front bottom of cradle sits near Y = 0, Z = 0; hinge H is CRADLE_PIVOT_HEIGHT up at angle th
-    # Account for outer radius of bottom bend (CRADLE_THICKNESS_MM / 2) resting on Z = 0
-    r_foot = CRADLE_THICKNESS_MM / 2.0
-    z_h = r_foot + CRADLE_PIVOT_HEIGHT_MM * math.sin(th)
-    y_h = r_foot + CRADLE_PIVOT_HEIGHT_MM * math.cos(th)
+def _standing_kinematics(
+    angle_deg: float,
+    cradle_part: cq.Workplane | None = None,
+    leg_part: cq.Workplane | None = None,
+) -> dict[str, float]:
+    """Solve exact hinge height Z_h and leg tilt so BOTH feet touch Z = 0 simultaneously."""
+    if cradle_part is None:
+        cradle_part = build_cradle()
+    if leg_part is None:
+        leg_part = build_leg()
 
-    # Outer leg pivots from H downward-and-backward until its bottom edge reaches Z = 0
-    leg_reach = LEG_LENGTH_MM
-    if z_h >= leg_reach:
-        raise ValueError(f"Angle {angle_deg} deg exceeds leg reach.")
-    leg_dy = math.sqrt(leg_reach**2 - z_h**2)
-    leg_tilt_from_vert_deg = math.degrees(math.atan2(leg_dy, z_h))
+    # 1. Rotate cradle around hinge H at origin -> exact vertical drop from H to cradle's lowest point
+    cradle_at_origin = (
+        cradle_part.translate((0.0, 0.0, -CRADLE_WIDTH_MM / 2.0))
+        .rotate((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), 90.0)
+        .rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), angle_deg)
+    )
+    cradle_bb = cradle_at_origin.val().BoundingBox()
+    z_h = -cradle_bb.zmin
+    y_h = -cradle_bb.ymin  # Shifts frontmost cradle point to Y = 0 cleanly
+
+    # 2. Solve leg rotation around X (> 90 deg, leaning backward) so leg_zmin == -z_h
+    leg_centered = leg_part.translate((0.0, 0.0, -LEG_KNUCKLE_RADIUS_MM))
+    lo_deg = 90.0
+    hi_deg = 175.0
+
+    def leg_drop_at(rot_deg: float) -> float:
+        rotated = leg_centered.rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), rot_deg)
+        return -rotated.val().BoundingBox().zmin
+
+    max_drop = leg_drop_at(lo_deg)
+    if z_h >= max_drop - 0.1:
+        raise ValueError(
+            f"Angle {angle_deg} deg requires Z_h={z_h:.2f} mm exceeding leg reach ({max_drop:.2f} mm)."
+        )
+
+    for _ in range(32):
+        mid_deg = 0.5 * (lo_deg + hi_deg)
+        if leg_drop_at(mid_deg) > z_h:
+            lo_deg = mid_deg
+        else:
+            hi_deg = mid_deg
+    leg_rot_x = 0.5 * (lo_deg + hi_deg)
 
     return {
         "y_h": y_h,
         "z_h": z_h,
-        "y_leg_foot": y_h + leg_dy,
-        "leg_tilt_from_vert_deg": leg_tilt_from_vert_deg,
+        "leg_rot_x_deg": leg_rot_x,
     }
 
 
@@ -589,24 +616,13 @@ def build_assembled_parts(
     parts = build_components()
 
     if folded:
-        # Folded compact pocket pose: leg flat on Z = 0, cradle nested cleanly inside leg!
         leg_w = parts["leg"]
-        # Cradle local: Z in [0, 46] -> X in [-23, +23]; hinge at (0, 0) -> (0, 0, r_k)
-        # Rotate cradle so its local Z -> world +X, local X -> world +Z, local Y -> world +Y
-        # Wait: cradle local X < 0 is front J-hook -> point it in +Z (upward above leg)
-        # Map: local (x, y, z) -> world (z - 23, y, r_k - x)
-        # Pure right-handed rotation: rotate +90 deg around Y (x->-z, z->x), wait:
-        # Ry(-90): x'=-z, z'=x; then Rz(0)... let's verify:
-        # Ry(+90): (x, y, z) -> (z, y, -x)!! Check: local -x (front J-hook) -> +z (upward!),
-        # local +y (hinge to top) -> +y, local -y (down to shelf) -> -y (nested inside leg!),
-        # local +z (0..46) -> +x (0..46 -> translate -23 -> -23..+23)!! EXACT!
         cradle_w = (
             parts["cradle"]
             .translate((0.0, 0.0, -CRADLE_WIDTH_MM / 2.0))
             .rotate((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), 90.0)
             .translate((0.0, 0.0, LEG_KNUCKLE_RADIUS_MM))
         )
-        # Bolt inserted from -X through +X along hinge axis (Y = 0, Z = r_k)
         bolt_w = (
             parts["bolt"]
             .rotate((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), 90.0)
@@ -625,14 +641,12 @@ def build_assembled_parts(
         )
         return {"leg": leg_w, "cradle": cradle_w, "bolt": bolt_w, "nut": nut_w}
 
-    # Standing pose at `angle_deg` from horizontal tabletop (Z = 0)
-    kin = _standing_kinematics(angle_deg)
+    # Standing pose solved so BOTH cradle foot and leg foot touch Z = 0 simultaneously
+    kin = _standing_kinematics(
+        angle_deg, cradle_part=parts["cradle"], leg_part=parts["leg"]
+    )
     y_h, z_h = kin["y_h"], kin["z_h"]
 
-    # 1. Cradle: start from folded frame (local -y points along -Y, local -x points along +Z),
-    # rotate around X so local -y (pointing down to bottom bend) points along (-cos th, -sin th):
-    # In folded frame, local (0, -1, 0) is (0, -1, 0); rotating around X by +angle_deg maps
-    # (0, -1, 0) -> (0, -cos th, -sin th) and (0, 0, +1) (phone front) -> (0, -sin th, +cos th)!
     cradle_w = (
         parts["cradle"]
         .translate((0.0, 0.0, -CRADLE_WIDTH_MM / 2.0))
@@ -640,18 +654,12 @@ def build_assembled_parts(
         .rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), angle_deg)
         .translate((0.0, y_h, z_h))
     )
-
-    # 2. Outer Leg: in local frame, hinge is at (0, 0, r_k), leg goes along -Y.
-    # Rotate around X by (90 + leg_tilt_from_vert_deg) so local -Y points down-and-back (+Y, -Z)!
-    leg_rot_x = 90.0 + kin["leg_tilt_from_vert_deg"]
     leg_w = (
         parts["leg"]
         .translate((0.0, 0.0, -LEG_KNUCKLE_RADIUS_MM))
-        .rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), leg_rot_x)
+        .rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), kin["leg_rot_x_deg"])
         .translate((0.0, y_h, z_h))
     )
-
-    # 3. Bolt & Nut seated along hinge axis (Y = y_h, Z = z_h)
     bolt_w = (
         parts["bolt"]
         .rotate((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), 90.0)
@@ -663,12 +671,7 @@ def build_assembled_parts(
         .translate((LEG_OUTER_WIDTH_MM / 2.0 + 0.5, y_h, z_h))
     )
 
-    # Shift the assembled stand vertically so lowest point touches Z = 0 cleanly
-    all_parts = {"leg": leg_w, "cradle": cradle_w, "bolt": bolt_w, "nut": nut_w}
-    z_min = min(p.val().BoundingBox().zmin for p in all_parts.values())
-    if abs(z_min) > 1e-4:
-        all_parts = {k: v.translate((0.0, 0.0, -z_min)) for k, v in all_parts.items()}
-    return all_parts
+    return {"leg": leg_w, "cradle": cradle_w, "bolt": bolt_w, "nut": nut_w}
 
 
 def build_phone_solid(
@@ -695,34 +698,16 @@ def build_phone_solid(
         cq.Workplane("XZ")
         .center(0.0, z_back + clearance_mm + t / 2.0)
         .rect(w, t)
-        .extrude(-h)  # Extrude along +Y (XZ plane normal is -Y -> negative extrude goes +Y!)
+        .extrude(-h)
         .edges("|Z")
         .fillet(8.0)
         .translate((0.0, y_shelf + clearance_mm, 0.0))
     )
 
     kin = _standing_kinematics(angle_deg)
-    assembled_raw_leg = (
-        build_leg()
-        .translate((0.0, 0.0, -LEG_KNUCKLE_RADIUS_MM))
-        .rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 90.0 + kin["leg_tilt_from_vert_deg"])
-        .translate((0.0, kin["y_h"], kin["z_h"]))
-    )
-    assembled_raw_cradle = (
-        build_cradle()
-        .translate((0.0, 0.0, -CRADLE_WIDTH_MM / 2.0))
-        .rotate((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), 90.0)
-        .rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), angle_deg)
-        .translate((0.0, kin["y_h"], kin["z_h"]))
-    )
-    z_shift = -min(
-        assembled_raw_leg.val().BoundingBox().zmin,
-        assembled_raw_cradle.val().BoundingBox().zmin,
-    )
-
     return (
         phone_local.rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), angle_deg)
-        .translate((0.0, kin["y_h"], kin["z_h"] + z_shift))
+        .translate((0.0, kin["y_h"], kin["z_h"]))
     )
 
 
@@ -731,7 +716,7 @@ def evaluate_stability(
     orientation: str = "portrait",
     phone_mass_g: float = PHONE_MASS_G,
 ) -> dict[str, float]:
-    """Compute standing center of mass and forward/backward tipping angles."""
+    """Compute standing center of mass and tipping angles using actual Z = 0 foot contacts."""
     assembled = build_assembled_parts(angle_deg=angle_deg)
     total_mass = 0.0
     moment_y = 0.0
@@ -755,11 +740,11 @@ def evaluate_stability(
     com_y = moment_y / total_mass
     com_z = moment_z / total_mass
 
-    # Footprint spans from cradle bottom contact (near front) to leg rear foot contact
-    cradle_bb = assembled["cradle"].val().BoundingBox()
-    leg_bb = assembled["leg"].val().BoundingBox()
-    y_front = max(cradle_bb.ymin, 0.0)
-    y_rear = leg_bb.ymax
+    # Measure actual tabletop contact span from horizontal cross-sections near Z = 0.5 mm
+    cradle_contact_bb = assembled["cradle"].section(height=0.5).val().BoundingBox()
+    leg_contact_bb = assembled["leg"].section(height=0.5).val().BoundingBox()
+    y_front = cradle_contact_bb.ymin
+    y_rear = leg_contact_bb.ymax
 
     forward_margin = com_y - y_front
     backward_margin = y_rear - com_y

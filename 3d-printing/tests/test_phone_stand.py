@@ -89,6 +89,13 @@ class PhoneStandGeometryTests(unittest.TestCase):
         # 2. Standing working poses (cooking, dining, upright) with portrait & landscape phones
         for angle_deg in phone_stand.PRESET_ANGLES_DEG:
             assembled = phone_stand.build_assembled_parts(angle_deg=angle_deg)
+            # Both feet must touch Z = 0 simultaneously before stability is evaluated
+            self.assertAlmostEqual(
+                assembled["cradle"].val().BoundingBox().zmin, 0.0, delta=0.05
+            )
+            self.assertAlmostEqual(
+                assembled["leg"].val().BoundingBox().zmin, 0.0, delta=0.05
+            )
             for name_a, name_b in combinations(assembled.keys(), 2):
                 with self.subTest(angle_deg=angle_deg, pair=(name_a, name_b)):
                     overlap = _solid_overlap_volume(assembled[name_a], assembled[name_b])
