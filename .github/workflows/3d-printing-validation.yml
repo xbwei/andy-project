@@ -1,0 +1,65 @@
+name: 3D Printing Validation
+
+on:
+  pull_request:
+    paths:
+      - "3d-printing/**"
+      - ".github/workflows/3d-printing-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "3d-printing/**"
+      - ".github/workflows/3d-printing-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-3d-printing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenGL and font runtime libraries for CadQuery
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 \
+            libglu1-mesa \
+            libxrender1 \
+            libx11-6 \
+            libglib2.0-0 \
+            libfontconfig1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Run CadQuery and exported STL unit tests
+        run: |
+          uv run --python 3.11 --with-requirements 3d-printing/requirements.txt \
+            python -m unittest discover -s 3d-printing/tests -v
+
+      - name: Validate published binary STL files and record summary
+        env:
+          TARGET_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          shopt -s nullglob
+          stl_files=(3d-printing/examples/*/*.stl)
+          if [ ${#stl_files[@]} -eq 0 ]; then
+            echo "No published STL files found under 3d-printing/examples/*/*.stl"
+            exit 1
+          fi
+          uv run --python 3.11 --with-requirements 3d-printing/requirements.txt \
+            python 3d-printing/utils/stl_validation.py \
+            "${stl_files[@]}" \
+            --commit "${TARGET_COMMIT:0:12}" \
+            --markdown-summary "$GITHUB_STEP_SUMMARY"

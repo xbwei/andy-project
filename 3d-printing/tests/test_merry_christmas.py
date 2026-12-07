@@ -1,14 +1,20 @@
-"""Geometry, stability, and printability tests for the Merry Christmas 3D sign."""
+"""Geometry, stability, printability, and STL tests for the Merry Christmas 3D sign."""
 
 from __future__ import annotations
 
 import importlib.util
-import struct
+from pathlib import Path
+import sys
 import tempfile
 import unittest
-from pathlib import Path
 
-MODEL_DIR = Path(__file__).resolve().parents[1] / "examples" / "merry-christmas"
+PRINTING_DIR = Path(__file__).resolve().parents[1]
+if str(PRINTING_DIR) not in sys.path:
+    sys.path.insert(0, str(PRINTING_DIR))
+
+from utils import stl_validation as sv  # noqa: E402
+
+MODEL_DIR = PRINTING_DIR / "examples" / "merry-christmas"
 MODEL_PATH = MODEL_DIR / "merry_christmas.py"
 PUBLISHED_STL_PATH = MODEL_DIR / "merry_christmas.stl"
 
@@ -19,7 +25,7 @@ _SPEC.loader.exec_module(merry_christmas)
 
 
 class MerryChristmasGeometryTests(unittest.TestCase):
-    """Verify dimensions, structural joints, printability, stability, and STL export."""
+    """Verify dimensions, structural joints, printability, stability, and exported STL."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -121,58 +127,68 @@ class MerryChristmasGeometryTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             merry_christmas.validate_parameters(font_path=MODEL_DIR / "missing.ttf")
 
-    def test_stl_export_writes_valid_binary_mesh(self) -> None:
+    def test_stl_export_writes_valid_single_solid_mesh(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             stl_path = Path(tmpdir) / "merry_christmas.stl"
             exported = merry_christmas.export_stl(self.model, stl_path)
             self.assertEqual(exported, stl_path)
-            self.assertTrue(stl_path.is_file())
+            report = sv.validate_stl(
+                stl_path,
+                expected_components=1,
+                expected_extents_mm=(
+                    self.metrics["x_len_mm"],
+                    self.metrics["y_len_mm"],
+                    self.metrics["z_len_mm"],
+                ),
+                cad_volume_mm3=self.metrics["volume_mm3"],
+            )
+            self.assertTrue(report.passed, report.errors)
 
-            data = stl_path.read_bytes()
-            self.assertGreater(len(data), 84)
-            tri_count = struct.unpack("<I", data[80:84])[0]
-            self.assertGreater(tri_count, 500)
-            self.assertEqual(len(data), 84 + tri_count * 50)
+    def test_published_binary_stl_integrity_single_component_and_stepped_relief(self) -> None:
+        """Verify published merry_christmas.stl remains 1 connected solid with stepped Z relief."""
+        report = sv.validate_stl(
+            PUBLISHED_STL_PATH,
+            expected_components=1,
+            expected_extents_mm=(
+                self.metrics["x_len_mm"],
+                self.metrics["y_len_mm"],
+                self.metrics["z_len_mm"],
+            ),
+            cad_volume_mm3=self.metrics["volume_mm3"],
+        )
+        self.assertTrue(report.passed, report.errors)
+        self.assertAlmostEqual(report.bounds_min_mm[1], 0.0, delta=0.05)
+        self.assertAlmostEqual(report.bounds_min_mm[2], 0.0, delta=0.05)
+        self.assertAlmostEqual(report.bounds_max_mm[2], 22.0, delta=0.05)
 
-            xs, ys, zs = [], [], []
-            offset = 84
-            for _ in range(tri_count):
-                vals = struct.unpack_from("<12fH", data, offset)
-                offset += 50
-                for idx in (3, 6, 9):
-                    xs.append(vals[idx])
-                    ys.append(vals[idx + 1])
-                    zs.append(vals[idx + 2])
+        mesh, _, _ = sv.load_stl_unrepaired(PUBLISHED_STL_PATH)
 
-            self.assertAlmostEqual(max(xs) - min(xs), self.metrics["x_len_mm"], places=2)
-            self.assertAlmostEqual(max(ys) - min(ys), self.metrics["y_len_mm"], places=2)
-            self.assertAlmostEqual(max(zs) - min(zs), self.metrics["z_len_mm"], places=2)
-            self.assertAlmostEqual(min(zs), 0.0, places=3)
+        # Mid-letter slice (Z = 7.0 mm) preserves full sign width and height
+        letter_pts = sv.slice_mesh_z_segments(mesh, 7.0).reshape(-1, 2)
+        self.assertGreater(len(letter_pts), 0)
+        self.assertAlmostEqual(float(letter_pts[:, 0].max() - letter_pts[:, 0].min()), 122.0, delta=0.15)
+        self.assertAlmostEqual(
+            float(letter_pts[:, 1].max() - letter_pts[:, 1].min()),
+            self.metrics["y_len_mm"],
+            delta=0.15,
+        )
 
-    def test_published_binary_stl_matches_verified_dimensions(self) -> None:
-        self.assertTrue(PUBLISHED_STL_PATH.is_file())
-        data = PUBLISHED_STL_PATH.read_bytes()
-        self.assertGreater(len(data), 84)
+        # Raised accent slice (Z = 14.6 mm, above 14.0 mm letters) still retains tree & star accents
+        accent_pts = sv.slice_mesh_z_segments(mesh, 14.6).reshape(-1, 2)
+        self.assertGreater(len(accent_pts), 0)
+        self.assertGreater(float(accent_pts[:, 1].max() - accent_pts[:, 1].min()), 40.0)
 
-        tri_count = struct.unpack("<I", data[80:84])[0]
-        self.assertGreater(tri_count, 500)
-        self.assertEqual(len(data), 84 + tri_count * 50)
+        # Pedestal forward ledge (Z = 18.0 mm) narrows to pedestal height (7.0 mm)
+        ledge_pts = sv.slice_mesh_z_segments(mesh, 18.0).reshape(-1, 2)
+        ledge_x = float(ledge_pts[:, 0].max() - ledge_pts[:, 0].min())
+        ledge_y = float(ledge_pts[:, 1].max() - ledge_pts[:, 1].min())
+        self.assertAlmostEqual(ledge_x, 122.0, delta=0.15)
+        self.assertAlmostEqual(ledge_y, merry_christmas.BASE_HEIGHT_MM, delta=0.15)
 
-        xs, ys, zs = [], [], []
-        offset = 84
-        for _ in range(tri_count):
-            vals = struct.unpack_from("<12fH", data, offset)
-            offset += 50
-            for idx in (3, 6, 9):
-                xs.append(vals[idx])
-                ys.append(vals[idx + 1])
-                zs.append(vals[idx + 2])
-
-        self.assertAlmostEqual(max(xs) - min(xs), self.metrics["x_len_mm"], places=2)
-        self.assertAlmostEqual(max(ys) - min(ys), self.metrics["y_len_mm"], places=2)
-        self.assertAlmostEqual(max(zs) - min(zs), self.metrics["z_len_mm"], places=2)
-        self.assertAlmostEqual(min(zs), 0.0, places=3)
-        self.assertAlmostEqual(max(zs), 22.0, places=3)
+        # Front chamfered lip (Z = 21.5 mm) shrinks inward relative to Z = 18.0 mm
+        chamfer_pts = sv.slice_mesh_z_segments(mesh, 21.5).reshape(-1, 2)
+        self.assertLess(float(chamfer_pts[:, 0].max() - chamfer_pts[:, 0].min()), ledge_x)
+        self.assertLess(float(chamfer_pts[:, 1].max() - chamfer_pts[:, 1].min()), ledge_y)
 
 
 if __name__ == "__main__":

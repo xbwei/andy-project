@@ -1,18 +1,24 @@
-"""Geometry, thread engagement, folding kinematics, stability, and export tests."""
+"""Geometry, thread engagement, folding kinematics, stability, and STL tests."""
 
 from __future__ import annotations
 
 import importlib.util
 from itertools import combinations
 import math
-import struct
+from pathlib import Path
+import sys
 import tempfile
 import unittest
-from pathlib import Path
 
 import cadquery as cq
 
-MODEL_DIR = Path(__file__).resolve().parents[1] / "examples" / "phone-stand"
+PRINTING_DIR = Path(__file__).resolve().parents[1]
+if str(PRINTING_DIR) not in sys.path:
+    sys.path.insert(0, str(PRINTING_DIR))
+
+from utils import stl_validation as sv  # noqa: E402
+
+MODEL_DIR = PRINTING_DIR / "examples" / "phone-stand"
 MODEL_PATH = MODEL_DIR / "phone_stand.py"
 COMMITTED_STL_PATH = MODEL_DIR / "phone_stand.stl"
 
@@ -29,7 +35,7 @@ def _solid_overlap_volume(wp_a: cq.Workplane, wp_b: cq.Workplane) -> float:
 
 
 class PhoneStandGeometryTests(unittest.TestCase):
-    """Verify 4-part print plate, M8 threads, folding/open poses, stability, and STL export."""
+    """Verify 4-part print plate, M8 threads, folding/open poses, stability, and STL mesh."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -77,7 +83,6 @@ class PhoneStandGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(bolt_bb.zmin, 0.0, places=4)
         self.assertAlmostEqual(bolt_bb.zmax, expected_len, places=2)
 
-        # Probe bolt outer radius along +X (Y=0) across 1 pitch to confirm real thread ridges
         radii_bolt = []
         for i in range(10):
             z = phone_stand.KNOB_THICKNESS_MM + phone_stand.BOLT_UNTHREADED_LEN_MM + 1.0 + i * 0.2
@@ -91,7 +96,6 @@ class PhoneStandGeometryTests(unittest.TestCase):
             radii_bolt.append(bolt.val().intersect(bar.val()).BoundingBox().xmax)
         self.assertGreater(max(radii_bolt) - min(radii_bolt), 0.65)
 
-        # Probe nut inner bore radius along +X (Y=0) across 1 pitch to confirm real internal threads
         radii_nut = []
         for i in range(10):
             z = 1.0 + i * 0.2
@@ -105,8 +109,6 @@ class PhoneStandGeometryTests(unittest.TestCase):
             radii_nut.append(nut.val().intersect(bar.val()).BoundingBox().xmin)
         self.assertGreater(max(radii_nut) - min(radii_nut), 0.65)
 
-        # In-phase seating at z = 70.0 mm must clear with 0.000 mm^3 overlap;
-        # shifting nut by half-pitch (1.0 mm) must engage threads solidly (> 15 mm^3).
         nut_mated = nut.translate(
             (0.0, 0.0, phone_stand.KNOB_THICKNESS_MM + phone_stand.LEG_OUTER_WIDTH_MM + 1.0)
         )
@@ -132,7 +134,6 @@ class PhoneStandGeometryTests(unittest.TestCase):
     def test_folded_and_open_poses_assemble_collision_free_including_threads(self) -> None:
         """Verify zero solid interference across folded + open angles and helical threads."""
         folded = phone_stand.build_assembled_parts(folded=True)
-        # Confirm bolt threaded tip extends completely past the outer face of the nut
         self.assertGreater(
             folded["bolt"].val().BoundingBox().xmax,
             folded["nut"].val().BoundingBox().xmax,
@@ -201,71 +202,161 @@ class PhoneStandGeometryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             phone_stand.build_phone_solid(orientation="diagonal")
 
-    def test_stl_export_writes_valid_binary_mesh(self) -> None:
+    def test_stl_export_and_temporary_bolt_reprint_validation(self) -> None:
+        """Verify freshly exported full-plate STL and standalone bolt-only reprint STL."""
+        expected_bolt_len = (
+            phone_stand.KNOB_THICKNESS_MM
+            + phone_stand.BOLT_UNTHREADED_LEN_MM
+            + phone_stand.BOLT_THREADED_LEN_MM
+        )
         with tempfile.TemporaryDirectory() as tmpdir:
-            stl_path = Path(tmpdir) / "phone_stand.stl"
-            exported = phone_stand.export_stl(self.plate_model, stl_path)
-            self.assertEqual(exported, stl_path)
-            self.assertTrue(stl_path.is_file())
-
-            data = stl_path.read_bytes()
-            self.assertGreater(len(data), 84)
-            tri_count = struct.unpack("<I", data[80:84])[0]
-            self.assertGreater(tri_count, 1000)
-            self.assertEqual(len(data), 84 + tri_count * 50)
-
-            xs, ys, zs = [], [], []
-            offset = 84
-            for _ in range(tri_count):
-                vals = struct.unpack_from("<12fH", data, offset)
-                offset += 50
-                for idx in (3, 6, 9):
-                    xs.append(vals[idx])
-                    ys.append(vals[idx + 1])
-                    zs.append(vals[idx + 2])
-
-            self.assertAlmostEqual(
-                max(xs) - min(xs), self.plate_metrics["x_len_mm"], places=2
+            plate_stl = Path(tmpdir) / "phone_stand.stl"
+            phone_stand.export_stl(self.plate_model, plate_stl)
+            plate_report = sv.validate_stl(
+                plate_stl,
+                expected_components=4,
+                expected_extents_mm=(
+                    self.plate_metrics["x_len_mm"],
+                    self.plate_metrics["y_len_mm"],
+                    self.plate_metrics["z_len_mm"],
+                ),
+                cad_volume_mm3=self.plate_metrics["total_volume_mm3"],
             )
-            self.assertAlmostEqual(
-                max(ys) - min(ys), self.plate_metrics["y_len_mm"], places=2
+            self.assertTrue(plate_report.passed, plate_report.errors)
+
+            # Validate temporary single-part bolt reprint before physical printing
+            bolt_stl = Path(tmpdir) / "phone_stand_bolt.stl"
+            bolt_cad = phone_stand.build_bolt()
+            phone_stand.export_stl(bolt_cad, bolt_stl)
+            bolt_report = sv.validate_stl(
+                bolt_stl,
+                expected_components=1,
+                cad_volume_mm3=float(bolt_cad.solids().val().Volume()),
             )
-            self.assertAlmostEqual(
-                max(zs) - min(zs), self.plate_metrics["z_len_mm"], places=2
+            self.assertTrue(bolt_report.passed, bolt_report.errors)
+            self.assertAlmostEqual(bolt_report.bounds_max_mm[2], expected_bolt_len, delta=0.1)
+
+            bolt_mesh, _, _ = sv.load_stl_unrepaired(bolt_stl)
+            bolt_probe = sv.probe_radial_thread_profile(
+                bolt_mesh,
+                phone_stand.KNOB_THICKNESS_MM + phone_stand.BOLT_UNTHREADED_LEN_MM + 0.5,
+                expected_bolt_len - 1.5,
+                mode="outer",
+                step_mm=0.1,
             )
-            self.assertAlmostEqual(min(zs), 0.0, places=3)
+            self.assertGreaterEqual(bolt_probe.thread_depth_mm, 0.70)
+            self.assertIsNotNone(bolt_probe.measured_pitch_mm)
+            assert bolt_probe.measured_pitch_mm is not None
+            self.assertAlmostEqual(
+                bolt_probe.measured_pitch_mm, phone_stand.THREAD_PITCH_MM, delta=0.15
+            )
 
-    def test_committed_binary_stl_matches_verified_dimensions_and_bolt_height(self) -> None:
-        """Verify the committed STL mesh includes the full 80.5 mm threaded bolt."""
-        self.assertTrue(COMMITTED_STL_PATH.is_file())
-        data = COMMITTED_STL_PATH.read_bytes()
-        self.assertGreater(len(data), 84)
-
-        tri_count = struct.unpack("<I", data[80:84])[0]
-        self.assertGreater(tri_count, 5000)
-        self.assertEqual(len(data), 84 + tri_count * 50)
-
-        xs, ys, zs = [], [], []
-        offset = 84
-        for _ in range(tri_count):
-            vals = struct.unpack_from("<12fH", data, offset)
-            offset += 50
-            for idx in (3, 6, 9):
-                xs.append(vals[idx])
-                ys.append(vals[idx + 1])
-                zs.append(vals[idx + 2])
-
-        self.assertAlmostEqual(
-            max(xs) - min(xs), self.plate_metrics["x_len_mm"], places=2
+    def test_committed_stl_components_threads_pitch_and_mating_dimensions(self) -> None:
+        """Directly verify all 4 components, bolt/nut threads, pitch, and mating clearances on STL."""
+        expected_bolt_len = (
+            phone_stand.KNOB_THICKNESS_MM
+            + phone_stand.BOLT_UNTHREADED_LEN_MM
+            + phone_stand.BOLT_THREADED_LEN_MM
         )
-        self.assertAlmostEqual(
-            max(ys) - min(ys), self.plate_metrics["y_len_mm"], places=2
+        report = sv.validate_stl(
+            COMMITTED_STL_PATH,
+            expected_components=4,
+            expected_extents_mm=(
+                self.plate_metrics["x_len_mm"],
+                self.plate_metrics["y_len_mm"],
+                self.plate_metrics["z_len_mm"],
+            ),
+            cad_volume_mm3=self.plate_metrics["total_volume_mm3"],
         )
-        self.assertAlmostEqual(
-            max(zs) - min(zs), self.plate_metrics["z_len_mm"], places=2
+        self.assertTrue(report.passed, report.errors)
+        self.assertEqual(len(report.sha256), 64)
+
+        _, comps, _ = sv.load_stl_unrepaired(COMMITTED_STL_PATH)
+        self.assertEqual(len(comps), 4)
+
+        # Identify the 4 independent STL components unambiguously by Z height:
+        # nut (~7.5 mm) < leg (~15.0 mm) < cradle (~46.0 mm) < bolt (~80.5 mm)
+        by_z = sorted(comps, key=lambda c: float(c.extents[2]))
+        nut_mesh, leg_mesh, cradle_mesh, bolt_mesh = by_z
+
+        # Per-component critical dimensions directly from STL
+        self.assertAlmostEqual(float(nut_mesh.extents[2]), phone_stand.NUT_THICKNESS_MM, delta=0.15)
+        self.assertAlmostEqual(float(leg_mesh.extents[0]), phone_stand.LEG_OUTER_WIDTH_MM, delta=0.15)
+        self.assertAlmostEqual(float(leg_mesh.extents[2]), 2.0 * phone_stand.LEG_KNUCKLE_RADIUS_MM, delta=0.15)
+        self.assertAlmostEqual(float(cradle_mesh.extents[2]), phone_stand.CRADLE_WIDTH_MM, delta=0.15)
+        self.assertAlmostEqual(float(bolt_mesh.extents[2]), expected_bolt_len, delta=0.15)
+        self.assertAlmostEqual(float(bolt_mesh.bounds[1][2]), expected_bolt_len, delta=0.15)
+
+        # Verify bolt reaches cleanly past leg outer width + nut thickness
+        effective_reach = float(bolt_mesh.bounds[1][2]) - phone_stand.KNOB_THICKNESS_MM
+        self.assertGreater(
+            effective_reach,
+            phone_stand.LEG_OUTER_WIDTH_MM + phone_stand.NUT_THICKNESS_MM + 2.0,
         )
-        self.assertAlmostEqual(min(zs), 0.0, places=3)
-        self.assertAlmostEqual(max(zs), 80.5, places=2)
+
+        # Probe external bolt threads directly from STL mesh
+        bolt_probe = sv.probe_radial_thread_profile(
+            bolt_mesh,
+            phone_stand.KNOB_THICKNESS_MM + phone_stand.BOLT_UNTHREADED_LEN_MM + 0.5,
+            expected_bolt_len - 1.5,
+            mode="outer",
+            step_mm=0.1,
+        )
+        self.assertGreaterEqual(bolt_probe.thread_depth_mm, 0.70)
+        self.assertGreaterEqual(bolt_probe.peak_count, 5)
+        self.assertIsNotNone(bolt_probe.measured_pitch_mm)
+        assert bolt_probe.measured_pitch_mm is not None
+        self.assertAlmostEqual(
+            bolt_probe.measured_pitch_mm, phone_stand.THREAD_PITCH_MM, delta=0.15
+        )
+
+        # Probe internal nut threads directly from STL mesh
+        nut_probe = sv.probe_radial_thread_profile(
+            nut_mesh,
+            0.5,
+            phone_stand.NUT_THICKNESS_MM - 0.5,
+            mode="inner",
+            step_mm=0.1,
+        )
+        self.assertGreaterEqual(nut_probe.thread_depth_mm, 0.70)
+        self.assertGreaterEqual(nut_probe.peak_count, 3)
+        self.assertIsNotNone(nut_probe.measured_pitch_mm)
+        assert nut_probe.measured_pitch_mm is not None
+        self.assertAlmostEqual(
+            nut_probe.measured_pitch_mm, phone_stand.THREAD_PITCH_MM, delta=0.15
+        )
+
+        # Critical mating clearances & thread overlap directly between STL bolt and STL nut
+        crest_radial_clearance = nut_probe.max_radius_mm - bolt_probe.max_radius_mm
+        root_radial_clearance = nut_probe.min_radius_mm - bolt_probe.min_radius_mm
+        radial_tooth_overlap = bolt_probe.max_radius_mm - nut_probe.min_radius_mm
+        self.assertGreaterEqual(crest_radial_clearance, 0.20)
+        self.assertLessEqual(crest_radial_clearance, 0.55)
+        self.assertGreaterEqual(root_radial_clearance, 0.20)
+        self.assertLessEqual(root_radial_clearance, 0.55)
+        self.assertGreaterEqual(radial_tooth_overlap, 0.40)
+
+        # Verify cradle width fits cleanly inside the outer leg's U-frame opening directly from STL
+        # Slice at Z = 2.0 mm (solid U-frame below the hinge bolt hole centered at Z = 7.5 mm)
+        leg_u_z = 2.0
+        leg_loops = sv.slice_mesh_z_loops(leg_mesh, leg_u_z)
+        self.assertEqual(len(leg_loops), 1)
+        # Measure inner opening along X at mid-arm Y (between hinge knuckle and bottom bar)
+        y_mid = 0.5 * (float(leg_mesh.bounds[0][1]) + float(leg_mesh.bounds[1][1]))
+        segs = sv.slice_mesh_z_segments(leg_mesh, leg_u_z)
+        y0 = segs[:, 0, 1] - y_mid
+        y1 = segs[:, 1, 1] - y_mid
+        crosses = (y0 <= 0.0) != (y1 <= 0.0)
+        t = y0[crosses] / (y0[crosses] - y1[crosses])
+        xs_at_mid = sorted(
+            float(x) for x in (segs[crosses, 0, 0] + t * (segs[crosses, 1, 0] - segs[crosses, 0, 0]))
+        )
+        # 4 crossings along X: left outer, left inner, right inner, right outer
+        self.assertEqual(len(xs_at_mid), 4)
+        leg_inner_gap_stl = xs_at_mid[2] - xs_at_mid[1]
+        cradle_width_stl = float(cradle_mesh.extents[2])
+        self.assertAlmostEqual(leg_inner_gap_stl, phone_stand.LEG_INNER_GAP_MM, delta=0.15)
+        self.assertGreaterEqual(leg_inner_gap_stl - cradle_width_stl, 0.8)
 
 
 if __name__ == "__main__":

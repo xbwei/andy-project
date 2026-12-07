@@ -1,14 +1,20 @@
-"""Geometry and validation tests for the CadQuery storage bin model."""
+"""Geometry and exported STL validation tests for the CadQuery storage bin model."""
 
 from __future__ import annotations
 
 import importlib.util
-import struct
+from pathlib import Path
+import sys
 import tempfile
 import unittest
-from pathlib import Path
 
-MODEL_DIR = Path(__file__).resolve().parents[1] / "examples" / "storage-bin"
+PRINTING_DIR = Path(__file__).resolve().parents[1]
+if str(PRINTING_DIR) not in sys.path:
+    sys.path.insert(0, str(PRINTING_DIR))
+
+from utils import stl_validation as sv  # noqa: E402
+
+MODEL_DIR = PRINTING_DIR / "examples" / "storage-bin"
 MODEL_PATH = MODEL_DIR / "storage_bin.py"
 PUBLISHED_STL_PATH = MODEL_DIR / "storage_bin.stl"
 
@@ -19,7 +25,7 @@ _SPEC.loader.exec_module(storage_bin)
 
 
 class StorageBinGeometryTests(unittest.TestCase):
-    """Verify dimensions, wall/bottom geometry, validity, and export."""
+    """Verify dimensions, wall/bottom geometry, validity, and exported STL mesh."""
 
     def test_default_dimensions_and_volume(self) -> None:
         model = storage_bin.build_storage_bin()
@@ -81,39 +87,61 @@ class StorageBinGeometryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             storage_bin.build_storage_bin(corner_radius=50.0)
 
-    def test_stl_export_writes_non_empty_mesh(self) -> None:
+    def test_stl_export_writes_valid_watertight_mesh(self) -> None:
         model = storage_bin.build_storage_bin()
+        expected_vol = storage_bin.expected_volume_mm3()
         with tempfile.TemporaryDirectory() as tmpdir:
             stl_path = Path(tmpdir) / "storage_bin.stl"
             exported = storage_bin.export_stl(model, stl_path)
             self.assertEqual(exported, stl_path)
-            self.assertTrue(stl_path.is_file())
-            self.assertGreater(stl_path.stat().st_size, 1000)
+            report = sv.validate_stl(
+                stl_path,
+                expected_components=1,
+                expected_extents_mm=(140.0, 100.0, 90.0),
+                cad_volume_mm3=expected_vol,
+            )
+            self.assertTrue(report.passed, report.errors)
 
-    def test_published_binary_stl_matches_verified_dimensions(self) -> None:
-        self.assertTrue(PUBLISHED_STL_PATH.is_file())
-        data = PUBLISHED_STL_PATH.read_bytes()
-        self.assertGreater(len(data), 84)
+    def test_published_binary_stl_integrity_walls_bottom_and_open_cavity(self) -> None:
+        """Verify published storage_bin.stl mesh integrity, 1.6 mm walls, 2 mm bottom, and open top."""
+        expected_vol = storage_bin.expected_volume_mm3()
+        report = sv.validate_stl(
+            PUBLISHED_STL_PATH,
+            expected_components=1,
+            expected_extents_mm=(140.0, 100.0, 90.0),
+            cad_volume_mm3=expected_vol,
+        )
+        self.assertTrue(report.passed, report.errors)
+        self.assertEqual(len(report.sha256), 64)
 
-        tri_count = struct.unpack("<I", data[80:84])[0]
-        self.assertGreater(tri_count, 0)
-        self.assertEqual(len(data), 84 + tri_count * 50)
+        mesh, _, _ = sv.load_stl_unrepaired(PUBLISHED_STL_PATH)
 
-        xs, ys, zs = [], [], []
-        offset = 84
-        for _ in range(tri_count):
-            vals = struct.unpack_from("<12fH", data, offset)
-            offset += 50
-            for idx in (3, 6, 9):
-                xs.append(vals[idx])
-                ys.append(vals[idx + 1])
-                zs.append(vals[idx + 2])
+        # Bottom thickness = 2.0 mm: solid single loop at Z = 1.8 mm, hollow 2 loops at Z = 2.2 mm
+        floor_loops = sv.slice_mesh_z_loops(mesh, 1.8)
+        self.assertEqual(len(floor_loops), 1)
+        above_floor_loops = sv.slice_mesh_z_loops(mesh, 2.2)
+        self.assertEqual(len(above_floor_loops), 2)
 
-        self.assertAlmostEqual(max(xs) - min(xs), 140.0, places=3)
-        self.assertAlmostEqual(max(ys) - min(ys), 100.0, places=3)
-        self.assertAlmostEqual(max(zs) - min(zs), 90.0, places=3)
-        self.assertAlmostEqual(min(zs), 0.0, places=3)
-        self.assertAlmostEqual(max(zs), 90.0, places=3)
+        # Mid-height STL slice verifies 1.6 mm walls on X and Y
+        mid_loops = sv.slice_mesh_z_loops(mesh, 45.0)
+        self.assertEqual(len(mid_loops), 2)
+        spans = sorted(
+            (
+                float(lp[:, 0].max() - lp[:, 0].min()),
+                float(lp[:, 1].max() - lp[:, 1].min()),
+            )
+            for lp in mid_loops
+        )
+        inner_x, inner_y = spans[0]
+        outer_x, outer_y = spans[1]
+        self.assertAlmostEqual(outer_x, 140.0, delta=0.1)
+        self.assertAlmostEqual(outer_y, 100.0, delta=0.1)
+        self.assertAlmostEqual((outer_x - inner_x) / 2.0, storage_bin.WALL_THICKNESS_MM, delta=0.08)
+        self.assertAlmostEqual((outer_y - inner_y) / 2.0, storage_bin.WALL_THICKNESS_MM, delta=0.08)
+
+        # Open cavity stays unblocked all the way to the top rim (Z = 89.5 mm)
+        top_loops = sv.slice_mesh_z_loops(mesh, 89.5)
+        self.assertEqual(len(top_loops), 2)
 
 
 if __name__ == "__main__":
