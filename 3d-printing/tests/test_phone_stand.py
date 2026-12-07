@@ -16,6 +16,7 @@ PRINTING_DIR = Path(__file__).resolve().parents[1]
 if str(PRINTING_DIR) not in sys.path:
     sys.path.insert(0, str(PRINTING_DIR))
 
+from utils import model_checks  # noqa: E402
 from utils import stl_validation as sv  # noqa: E402
 
 MODEL_DIR = PRINTING_DIR / "examples" / "phone-stand"
@@ -224,13 +225,13 @@ class PhoneStandGeometryTests(unittest.TestCase):
             )
             self.assertTrue(plate_report.passed, plate_report.errors)
 
-            # Validate temporary single-part bolt reprint before physical printing
+            # Validate temporary single-part bolt reprint before physical printing (including profile)
             bolt_stl = Path(tmpdir) / "phone_stand_bolt.stl"
             bolt_cad = phone_stand.build_bolt()
             phone_stand.export_stl(bolt_cad, bolt_stl)
-            bolt_report = sv.validate_stl(
+            bolt_report = model_checks.validate_stl_with_profile(
                 bolt_stl,
-                expected_components=1,
+                profile_name="phone-stand-bolt",
                 cad_volume_mm3=float(bolt_cad.solids().val().Volume()),
             )
             self.assertTrue(bolt_report.passed, bolt_report.errors)
@@ -245,6 +246,11 @@ class PhoneStandGeometryTests(unittest.TestCase):
                 step_mm=0.1,
             )
             self.assertGreaterEqual(bolt_probe.thread_depth_mm, 0.70)
+            self.assertTrue(bolt_probe.is_helical)
+            self.assertEqual(bolt_probe.handedness, "right")
+            self.assertIsNotNone(bolt_probe.max_phase_error_deg)
+            assert bolt_probe.max_phase_error_deg is not None
+            self.assertLess(bolt_probe.max_phase_error_deg, 10.0)
             self.assertIsNotNone(bolt_probe.measured_pitch_mm)
             assert bolt_probe.measured_pitch_mm is not None
             self.assertAlmostEqual(
@@ -294,7 +300,7 @@ class PhoneStandGeometryTests(unittest.TestCase):
             phone_stand.LEG_OUTER_WIDTH_MM + phone_stand.NUT_THICKNESS_MM + 2.0,
         )
 
-        # Probe external bolt threads directly from STL mesh
+        # Probe external bolt threads directly from STL mesh (including helical phase)
         bolt_probe = sv.probe_radial_thread_profile(
             bolt_mesh,
             phone_stand.KNOB_THICKNESS_MM + phone_stand.BOLT_UNTHREADED_LEN_MM + 0.5,
@@ -304,13 +310,18 @@ class PhoneStandGeometryTests(unittest.TestCase):
         )
         self.assertGreaterEqual(bolt_probe.thread_depth_mm, 0.70)
         self.assertGreaterEqual(bolt_probe.peak_count, 5)
+        self.assertTrue(bolt_probe.is_helical)
+        self.assertEqual(bolt_probe.handedness, "right")
+        self.assertIsNotNone(bolt_probe.max_phase_error_deg)
+        assert bolt_probe.max_phase_error_deg is not None
+        self.assertLess(bolt_probe.max_phase_error_deg, 10.0)
         self.assertIsNotNone(bolt_probe.measured_pitch_mm)
         assert bolt_probe.measured_pitch_mm is not None
         self.assertAlmostEqual(
             bolt_probe.measured_pitch_mm, phone_stand.THREAD_PITCH_MM, delta=0.15
         )
 
-        # Probe internal nut threads directly from STL mesh
+        # Probe internal nut threads directly from STL mesh (including helical phase)
         nut_probe = sv.probe_radial_thread_profile(
             nut_mesh,
             0.5,
@@ -320,6 +331,11 @@ class PhoneStandGeometryTests(unittest.TestCase):
         )
         self.assertGreaterEqual(nut_probe.thread_depth_mm, 0.70)
         self.assertGreaterEqual(nut_probe.peak_count, 3)
+        self.assertTrue(nut_probe.is_helical)
+        self.assertEqual(nut_probe.handedness, "right")
+        self.assertIsNotNone(nut_probe.max_phase_error_deg)
+        assert nut_probe.max_phase_error_deg is not None
+        self.assertLess(nut_probe.max_phase_error_deg, 10.0)
         self.assertIsNotNone(nut_probe.measured_pitch_mm)
         assert nut_probe.measured_pitch_mm is not None
         self.assertAlmostEqual(

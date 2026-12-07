@@ -7,7 +7,8 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 - [`index.html`](./index.html): 3D Printing portfolio directory page.
 - [`requirements.txt`](./requirements.txt): Pinned Python dependencies (`cadquery`, `trimesh`, `numpy`, `scipy`) for reproducible local and CI validation.
 - [`stl-viewer.js`](./stl-viewer.js): Simple, reusable zero-dependency 3D STL viewer (WebGL with Canvas 2D fallback) supporting drag rotation, scroll/pinch/button zoom, and reset.
-- [`utils/stl_validation.py`](./utils/stl_validation.py): Shared non-repairing binary STL validator and mesh probe library (integrity, finite vertices, watertightness, manifold edges, winding, degenerate faces, component splitting, dimensions, CAD-to-STL volume match, build-volume/bed checks, Z-slice loops, radial thread probing, and SHA-256 summaries).
+- [`utils/stl_validation.py`](./utils/stl_validation.py): Shared non-repairing binary STL validator and mesh probe library (integrity, finite vertices, watertightness, manifold edges, winding, degenerate faces, component splitting, dimensions, CAD-to-STL volume match, build-volume/bed checks, Z-slice loops, multi-angle helical thread phase probing, and full SHA-256 / PR head SHA / tested checkout SHA summaries).
+- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`) auto-selected or explicitly invoked via `--profile`.
 - [`examples/storage-bin/`](./examples/storage-bin/):
   - `storage_bin.py`: Parametric CadQuery script for the 140 × 100 × 90 mm open-top storage bin.
   - `storage_bin.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
@@ -28,10 +29,10 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 Every new or updated 3D printing model follows four distinct validation stages:
 
 1. **Stage 1 — CadQuery Geometry Validation**: Implement the parametric CadQuery model under `3d-printing/examples/<model>/` with unit tests in `3d-printing/tests/` verifying solid validity, dimensions, build-volume fit, bed contact, clearances, and model-specific kinematics or stability.
-2. **Stage 2 — Automated Exported STL Validation**: Export the binary `.stl` under `3d-printing/examples/<model>/` and validate the exact exported file with [`utils/stl_validation.py`](./utils/stl_validation.py) and model-specific STL tests (non-repairing checks for binary integrity, finite coordinates, watertightness, manifold edges, consistent winding, zero degenerate faces, expected connected components, overall and per-component dimensions, CAD-to-STL volume match, bed placement, build-volume limits, SHA-256 identity, and direct mesh feature probes such as walls, cavities, and threads).
-   - GitHub Actions (`.github/workflows/3d-printing-validation.yml`) runs this full test suite and publishes a concise STL validation summary tied to the exact file SHA-256 and commit SHA.
-   - Temporary single-part reprints exported to `3d-printing/output/` (gitignored) must also be validated with `utils/stl_validation.py` before physical printing.
-3. **Stage 3 — Independent Codex Review**: Open or update a feature-branch PR containing the Python source, tests, exported `.stl`, and automated validation results (with exact STL SHA-256 and commit). Codex primarily reviews source code, design requirements, test coverage, and automated validation results; direct binary mesh inspection is optional when additional investigation is necessary. Keep the model webpage status as Ready to Print until physically verified.
+2. **Stage 2 — Automated Exported STL Validation**: Export the binary `.stl` under `3d-printing/examples/<model>/` and validate the exact exported file with [`utils/stl_validation.py`](./utils/stl_validation.py), [`utils/model_checks.py`](./utils/model_checks.py), and model-specific STL tests (non-repairing checks for binary integrity, finite coordinates, watertightness, manifold edges, consistent winding, zero degenerate faces, expected connected components, overall and per-component dimensions, CAD-to-STL volume match, bed placement, build-volume limits, full 64-char SHA-256 identity, and direct mesh feature probes such as walls, cavities, and multi-angle helical thread phase verification).
+   - GitHub Actions (`.github/workflows/3d-printing-validation.yml`) triggers on every pull request so `validate-3d-printing` works cleanly as a GitHub Rulesets required status check: it skips expensive CAD/STL tests with a fast green status when no `3d-printing/**` or workflow files changed, and otherwise runs the full test suite and records full STL SHA-256 digests, PR head SHA, and tested checkout SHA in `$GITHUB_STEP_SUMMARY`.
+   - Temporary single-part reprints exported to `3d-printing/output/` (gitignored) must also pass model-specific CLI validation (e.g., `stl_validation.py 3d-printing/output/phone_stand_bolt.stl --profile phone-stand-bolt`) before physical printing.
+3. **Stage 3 — Independent Codex Review**: Open or update a feature-branch PR containing the Python source, tests, exported `.stl`, and automated validation results (recording full STL SHA-256, PR head SHA, and tested checkout SHA). Codex primarily reviews source code, design requirements, test coverage, and automated validation results; direct binary mesh inspection is optional when additional investigation is necessary. Keep the model webpage status as Ready to Print until physically verified.
 4. **Stage 4 — Physical Print & Functional Verification**: Slice and print the validated `.stl` safely on the printer and test physical fit and function. Only after physical verification succeeds:
    - Showcase the verified `.stl` directly using [`stl-viewer.js`](./stl-viewer.js) with rotation, zoom, and an STL download button.
    - Mark the model `Printed ✓` and document the verified physical print and slicer settings on the model page and in this README.
@@ -72,17 +73,18 @@ uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-
 # Stage 1 & 2 — Run all automated CadQuery, exported STL, and negative regression tests:
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python -m unittest discover -s 3d-printing/tests -v
 
-# Stage 2 — Validate published binary STL files directly (SHA-256, watertightness, manifold, bed/build volume):
+# Stage 2 — Validate published binary STL files directly (mesh + model-specific feature profiles + full SHA-256):
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/utils/stl_validation.py \
   3d-printing/examples/storage-bin/storage_bin.stl \
   3d-printing/examples/merry-christmas/merry_christmas.stl \
-  3d-printing/examples/phone-stand/phone_stand.stl
+  3d-printing/examples/phone-stand/phone_stand.stl \
+  --profile auto
 
-# Export and validate a temporary local single-part reprint before physical printing (ignored by Git):
+# Export and validate a temporary local single-part reprint with model-specific feature checks (ignored by Git):
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/phone-stand/phone_stand.py \
   --bolt-only --output 3d-printing/output/phone_stand_bolt.stl
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/utils/stl_validation.py \
-  3d-printing/output/phone_stand_bolt.stl --expected-components 1
+  3d-printing/output/phone_stand_bolt.stl --profile phone-stand-bolt
 ```
 
 ## Verified Physical Prints
