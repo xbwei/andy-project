@@ -1,0 +1,450 @@
+"""Reusable model-specific STL feature checks for full plates and single-part reprints.
+
+Each profile combines the generic non-repairing checks in `stl_validation.py` with
+direct mesh feature probes (wall/floor thickness, stepped relief, helical thread
+depth/pitch/phase, and mating clearances) so both CI and local temporary reprint
+validation catch missing or malformed geometry before printing.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+import trimesh
+
+try:
+    from . import stl_validation as sv
+except ImportError:
+    import stl_validation as sv  # type: ignore[no-redef]
+
+
+FeatureCheckFn = Callable[
+    [trimesh.Trimesh, list[trimesh.Trimesh], sv.StlValidationReport], None
+]
+
+
+@dataclass(frozen=True)
+class ModelCheckProfile:
+    """Declarative validation profile for a published model or single-part reprint."""
+
+    name: str
+    expected_components: int
+    expected_extents_mm: tuple[float, float, float]
+    extents_tol_mm: float
+    check_features: FeatureCheckFn
+
+
+def _loop_extents_xy(loop: np.ndarray) -> tuple[float, float]:
+    """Return `(x_span, y_span)` for a 2D closed contour loop."""
+    x_span = float(np.max(loop[:, 0]) - np.min(loop[:, 0]))
+    y_span = float(np.max(loop[:, 1]) - np.min(loop[:, 1]))
+    return (x_span, y_span)
+
+
+def _segments_extents_xy(segs: np.ndarray) -> tuple[float, float]:
+    """Return `(x_span, y_span)` across all 2D slice segments."""
+    pts = segs.reshape(-1, 2)
+    x_span = float(np.max(pts[:, 0]) - np.min(pts[:, 0]))
+    y_span = float(np.max(pts[:, 1]) - np.min(pts[:, 1]))
+    return (x_span, y_span)
+
+
+def _check_storage_bin_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify actual STL floor thickness (2.0 mm), walls (1.6 mm), and open-top cavity."""
+    floor_loops = sv.slice_mesh_z_loops(full_mesh, 1.8)
+    if len(floor_loops) != 1:
+        report.errors.append(
+            f"storage-bin floor slice at Z=1.8 mm expected 1 loop, found {len(floor_loops)}."
+        )
+
+    above_floor_loops = sv.slice_mesh_z_loops(full_mesh, 2.2)
+    if len(above_floor_loops) != 2:
+        report.errors.append(
+            f"storage-bin cavity slice at Z=2.2 mm expected 2 loops, found {len(above_floor_loops)}."
+        )
+
+    mid_loops = sv.slice_mesh_z_loops(full_mesh, 45.0)
+    if len(mid_loops) != 2:
+        report.errors.append(
+            f"storage-bin mid-wall slice at Z=45.0 mm expected 2 loops, found {len(mid_loops)}."
+        )
+    else:
+        spans = sorted(_loop_extents_xy(lp) for lp in mid_loops)
+        (in_x, in_y), (out_x, out_y) = spans[0], spans[1]
+        wall_x = 0.5 * (out_x - in_x)
+        wall_y = 0.5 * (out_y - in_y)
+        if abs(wall_x - 1.6) > 0.15 or abs(wall_y - 1.6) > 0.15:
+            report.errors.append(
+                f"storage-bin wall thickness mismatch at Z=45.0 mm: "
+                f"wall_x={wall_x:.2f} mm, wall_y={wall_y:.2f} mm (expected 1.60 +/- 0.15 mm)."
+            )
+        else:
+            report.feature_notes.append(
+                f"storage-bin walls={wall_x:.2f}/{wall_y:.2f} mm, solid floor <=2.0 mm, open cavity verified"
+            )
+
+    top_loops = sv.slice_mesh_z_loops(full_mesh, 89.5)
+    if len(top_loops) != 2:
+        report.errors.append(
+            f"storage-bin open top slice at Z=89.5 mm expected 2 loops, found {len(top_loops)}."
+        )
+
+
+def _check_merry_christmas_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify stepped relief heights and chamfered pedestal base directly on the STL."""
+    segs_mid = sv.slice_mesh_z_segments(full_mesh, 7.0)
+    segs_accent = sv.slice_mesh_z_segments(full_mesh, 14.6)
+    segs_base = sv.slice_mesh_z_segments(full_mesh, 18.0)
+    segs_top = sv.slice_mesh_z_segments(full_mesh, 21.5)
+
+    for label, segs in (
+        ("Z=7.0 mm", segs_mid),
+        ("Z=14.6 mm", segs_accent),
+        ("Z=18.0 mm", segs_base),
+        ("Z=21.5 mm", segs_top),
+    ):
+        if len(segs) == 0:
+            report.errors.append(f"merry-christmas slice at {label} produced no geometry.")
+            return
+
+    mid_x, mid_y = _segments_extents_xy(segs_mid)
+    base_x, base_y = _segments_extents_xy(segs_base)
+    top_x, top_y = _segments_extents_xy(segs_top)
+
+    if abs(mid_x - 122.0) > 0.5 or abs(mid_y - 48.0) > 0.5:
+        report.errors.append(
+            f"merry-christmas Z=7.0 mm span mismatch: {mid_x:.2f} x {mid_y:.2f} mm "
+            "(expected 122.0 x 48.0 +/- 0.5 mm)."
+        )
+    if abs(base_x - 122.0) > 0.5 or abs(base_y - 7.0) > 0.5:
+        report.errors.append(
+            f"merry-christmas pedestal ledge at Z=18.0 mm mismatch: {base_x:.2f} x {base_y:.2f} mm "
+            "(expected 122.0 x 7.0 +/- 0.5 mm)."
+        )
+    if not (top_x < base_x - 0.5 and top_y < base_y - 0.5 and top_y > 3.0):
+        report.errors.append(
+            f"merry-christmas chamfered pedestal top at Z=21.5 mm ({top_x:.2f} x {top_y:.2f} mm) "
+            f"did not taper inward from Z=18.0 mm ({base_x:.2f} x {base_y:.2f} mm)."
+        )
+    if not report.errors:
+        report.feature_notes.append(
+            f"merry-christmas stepped relief verified (Z=7: {mid_x:.1f}x{mid_y:.1f} mm, "
+            f"pedestal Z=18: {base_x:.1f}x{base_y:.1f} mm, top chamfer Z=21.5: {top_x:.1f}x{top_y:.1f} mm)"
+        )
+
+
+def _probe_leg_u_frame_gap(leg_mesh: trimesh.Trimesh) -> tuple[float | None, list[str]]:
+    """Measure the outer leg U-frame inner opening along X at Z = 2.0 mm."""
+    errors: list[str] = []
+    leg_loops = sv.slice_mesh_z_loops(leg_mesh, 2.0)
+    if len(leg_loops) != 1:
+        errors.append(
+            f"phone-stand leg U-frame slice at Z=2.0 mm expected 1 loop, found {len(leg_loops)}."
+        )
+        return None, errors
+
+    y_mid = 0.5 * (float(leg_mesh.bounds[0][1]) + float(leg_mesh.bounds[1][1]))
+    segs = sv.slice_mesh_z_segments(leg_mesh, 2.0)
+    y0 = segs[:, 0, 1] - y_mid
+    y1 = segs[:, 1, 1] - y_mid
+    crosses = (y0 <= 0.0) != (y1 <= 0.0)
+    t = y0[crosses] / (y0[crosses] - y1[crosses])
+    xs_at_mid = sorted(
+        float(x) for x in (segs[crosses, 0, 0] + t * (segs[crosses, 1, 0] - segs[crosses, 0, 0]))
+    )
+    if len(xs_at_mid) != 4:
+        errors.append(
+            f"phone-stand leg U-frame expected 4 X crossings at mid-arm Y, found {len(xs_at_mid)}."
+        )
+        return None, errors
+
+    inner_gap = xs_at_mid[2] - xs_at_mid[1]
+    if abs(inner_gap - 47.0) > 0.15:
+        errors.append(
+            f"phone-stand leg inner gap mismatch: got {inner_gap:.2f} mm (expected 47.00 +/- 0.15 mm)."
+        )
+    return inner_gap, errors
+
+
+def _check_phone_stand_bolt_mesh(
+    bolt_mesh: trimesh.Trimesh,
+    report: sv.StlValidationReport,
+) -> sv.ThreadProbeResult | None:
+    """Verify phone stand bolt full length and helical M8x2.0 external thread."""
+    bolt_zmax = float(bolt_mesh.bounds[1][2])
+    if abs(bolt_zmax - 80.5) > 0.15:
+        report.errors.append(
+            f"phone-stand bolt Z max mismatch: got {bolt_zmax:.2f} mm (expected 80.50 +/- 0.15 mm)."
+        )
+
+    probe, errs, note = sv.evaluate_thread_check(
+        bolt_mesh,
+        label="phone-stand bolt",
+        mode="outer",
+        z_min=67.5,
+        z_max=79.0,
+        min_depth_mm=0.70,
+        expected_pitch_mm=2.0,
+        pitch_tol_mm=0.15,
+        min_peaks=5,
+        require_helical=True,
+        expected_handedness="right",
+    )
+    report.errors.extend(errs)
+    if note:
+        report.feature_notes.append(note)
+    return probe
+
+
+def _check_phone_stand_nut_mesh(
+    nut_mesh: trimesh.Trimesh,
+    report: sv.StlValidationReport,
+) -> sv.ThreadProbeResult | None:
+    """Verify phone stand nut thickness and helical M8x2.0 internal thread."""
+    nut_h = float(nut_mesh.extents[2])
+    if abs(nut_h - 7.5) > 0.15:
+        report.errors.append(
+            f"phone-stand nut height mismatch: got {nut_h:.2f} mm (expected 7.50 +/- 0.15 mm)."
+        )
+
+    probe, errs, note = sv.evaluate_thread_check(
+        nut_mesh,
+        label="phone-stand nut",
+        mode="inner",
+        z_min=0.5,
+        z_max=7.0,
+        min_depth_mm=0.70,
+        expected_pitch_mm=2.0,
+        pitch_tol_mm=0.15,
+        min_peaks=3,
+        require_helical=True,
+        expected_handedness="right",
+    )
+    report.errors.extend(errs)
+    if note:
+        report.feature_notes.append(note)
+    return probe
+
+
+def _check_phone_stand_bolt_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    _check_phone_stand_bolt_mesh(full_mesh, report)
+
+
+def _check_phone_stand_nut_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    _check_phone_stand_nut_mesh(full_mesh, report)
+
+
+def _check_phone_stand_leg_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    inner_gap, errs = _probe_leg_u_frame_gap(full_mesh)
+    report.errors.extend(errs)
+    if inner_gap is not None and not errs:
+        report.feature_notes.append(f"phone-stand leg U-frame inner gap={inner_gap:.2f} mm")
+
+
+def _check_phone_stand_cradle_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    cradle_w = float(full_mesh.extents[2])
+    if abs(cradle_w - 46.0) > 0.15:
+        report.errors.append(
+            f"phone-stand cradle width mismatch: got {cradle_w:.2f} mm (expected 46.00 +/- 0.15 mm)."
+        )
+    else:
+        report.feature_notes.append(f"phone-stand cradle width={cradle_w:.2f} mm")
+
+
+def _check_phone_stand_plate_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify all 4 phone stand components, helical bolt/nut threads, and mating clearances."""
+    if len(comps) != 4:
+        return
+
+    by_z = sorted(comps, key=lambda c: float(c.extents[2]))
+    nut_mesh, leg_mesh, cradle_mesh, bolt_mesh = by_z
+
+    bolt_probe = _check_phone_stand_bolt_mesh(bolt_mesh, report)
+    nut_probe = _check_phone_stand_nut_mesh(nut_mesh, report)
+
+    if bolt_probe is not None and nut_probe is not None:
+        crest_clr = nut_probe.max_radius_mm - bolt_probe.max_radius_mm
+        root_clr = nut_probe.min_radius_mm - bolt_probe.min_radius_mm
+        tooth_overlap = bolt_probe.max_radius_mm - nut_probe.min_radius_mm
+        if not (0.20 <= crest_clr <= 0.55) or not (0.20 <= root_clr <= 0.55):
+            report.errors.append(
+                f"phone-stand bolt/nut radial clearance out of range: "
+                f"crest={crest_clr:.3f} mm, root={root_clr:.3f} mm (expected 0.20..0.55 mm)."
+            )
+        if tooth_overlap < 0.40:
+            report.errors.append(
+                f"phone-stand bolt/nut radial tooth overlap too small: {tooth_overlap:.3f} mm "
+                "(expected >= 0.40 mm)."
+            )
+        if (0.20 <= crest_clr <= 0.55) and (0.20 <= root_clr <= 0.55) and tooth_overlap >= 0.40:
+            report.feature_notes.append(
+                f"bolt/nut mating: crest_clr={crest_clr:.2f} mm, root_clr={root_clr:.2f} mm, "
+                f"tooth_overlap={tooth_overlap:.2f} mm"
+            )
+
+    inner_gap, leg_errs = _probe_leg_u_frame_gap(leg_mesh)
+    report.errors.extend(leg_errs)
+    cradle_w = float(cradle_mesh.extents[2])
+    if abs(cradle_w - 46.0) > 0.15:
+        report.errors.append(
+            f"phone-stand cradle width mismatch: got {cradle_w:.2f} mm (expected 46.00 +/- 0.15 mm)."
+        )
+    if inner_gap is not None:
+        hinge_gap = inner_gap - cradle_w
+        if hinge_gap < 0.8:
+            report.errors.append(
+                f"phone-stand cradle-to-leg hinge clearance too tight: {hinge_gap:.2f} mm "
+                "(expected >= 0.80 mm)."
+            )
+        else:
+            report.feature_notes.append(
+                f"leg U-frame gap={inner_gap:.2f} mm vs cradle width={cradle_w:.2f} mm "
+                f"(clearance {hinge_gap:.2f} mm)"
+            )
+
+
+PROFILES: dict[str, ModelCheckProfile] = {
+    "storage-bin": ModelCheckProfile(
+        name="storage-bin",
+        expected_components=1,
+        expected_extents_mm=(140.0, 100.0, 90.0),
+        extents_tol_mm=0.20,
+        check_features=_check_storage_bin_features,
+    ),
+    "merry-christmas": ModelCheckProfile(
+        name="merry-christmas",
+        expected_components=1,
+        expected_extents_mm=(122.0, 48.0, 22.0),
+        extents_tol_mm=0.25,
+        check_features=_check_merry_christmas_features,
+    ),
+    "phone-stand": ModelCheckProfile(
+        name="phone-stand",
+        expected_components=4,
+        expected_extents_mm=(131.62, 96.49, 80.50),
+        extents_tol_mm=0.30,
+        check_features=_check_phone_stand_plate_features,
+    ),
+    "phone-stand-bolt": ModelCheckProfile(
+        name="phone-stand-bolt",
+        expected_components=1,
+        expected_extents_mm=(15.82, 15.82, 80.50),
+        extents_tol_mm=0.25,
+        check_features=_check_phone_stand_bolt_features,
+    ),
+    "phone-stand-nut": ModelCheckProfile(
+        name="phone-stand-nut",
+        expected_components=1,
+        expected_extents_mm=(15.82, 15.82, 7.50),
+        extents_tol_mm=0.25,
+        check_features=_check_phone_stand_nut_features,
+    ),
+    "phone-stand-leg": ModelCheckProfile(
+        name="phone-stand-leg",
+        expected_components=1,
+        expected_extents_mm=(63.00, 96.49, 15.00),
+        extents_tol_mm=0.25,
+        check_features=_check_phone_stand_leg_features,
+    ),
+    "phone-stand-cradle": ModelCheckProfile(
+        name="phone-stand-cradle",
+        expected_components=1,
+        expected_extents_mm=(36.80, 88.50, 46.00),
+        extents_tol_mm=0.25,
+        check_features=_check_phone_stand_cradle_features,
+    ),
+}
+
+FILENAME_TO_PROFILE: dict[str, str] = {
+    "storage_bin.stl": "storage-bin",
+    "merry_christmas.stl": "merry-christmas",
+    "phone_stand.stl": "phone-stand",
+    "phone_stand_bolt.stl": "phone-stand-bolt",
+    "phone_stand_nut.stl": "phone-stand-nut",
+    "phone_stand_leg.stl": "phone-stand-leg",
+    "phone_stand_cradle.stl": "phone-stand-cradle",
+}
+
+
+def resolve_profile_name(stl_path: Path, requested_profile: str = "auto") -> str | None:
+    """Resolve `--profile` value into a registered profile name or `None`."""
+    req = requested_profile.strip().lower()
+    if req == "none":
+        return None
+    if req == "auto":
+        return FILENAME_TO_PROFILE.get(Path(stl_path).name.lower())
+    if req in PROFILES:
+        return req
+    valid = ", ".join(sorted(PROFILES.keys()))
+    raise ValueError(
+        f"Unknown validation profile {requested_profile!r}. "
+        f"Valid profiles: auto, none, {valid}."
+    )
+
+
+def validate_stl_with_profile(
+    stl_path: Path,
+    *,
+    profile_name: str,
+    expected_components: int | None = None,
+    expected_extents_mm: tuple[float, float, float] | None = None,
+    cad_volume_mm3: float | None = None,
+) -> sv.StlValidationReport:
+    """Run generic non-repairing STL checks plus model-specific feature checks for `profile_name`."""
+    if profile_name not in PROFILES:
+        valid = ", ".join(sorted(PROFILES.keys()))
+        raise ValueError(f"Unknown validation profile {profile_name!r} (valid: {valid}).")
+
+    profile = PROFILES[profile_name]
+    exp_comps = (
+        expected_components if expected_components is not None else profile.expected_components
+    )
+    exp_extents = (
+        expected_extents_mm if expected_extents_mm is not None else profile.expected_extents_mm
+    )
+
+    report = sv.validate_stl(
+        stl_path,
+        expected_components=exp_comps,
+        expected_extents_mm=exp_extents,
+        extents_tol_mm=profile.extents_tol_mm,
+        cad_volume_mm3=cad_volume_mm3,
+    )
+    report.profile_name = profile.name
+
+    if report.all_vertices_finite and report.component_count == exp_comps:
+        full_mesh, comp_meshes, _ = sv.load_stl_unrepaired(stl_path)
+        profile.check_features(full_mesh, comp_meshes, report)
+
+    return report

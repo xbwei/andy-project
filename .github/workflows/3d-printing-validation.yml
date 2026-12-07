@@ -1,0 +1,132 @@
+name: 3D Printing Validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-3d-printing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect 3D printing changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          CHECKOUT_SHA="$(git rev-parse HEAD)"
+          EFFECTIVE_PR_HEAD="${PR_HEAD_SHA:-N/A}"
+          RUN_VALIDATION="false"
+          REASON="no 3d-printing/** or workflow changes detected"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            RUN_VALIDATION="true"
+            REASON="manual workflow_dispatch run"
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            if git rev-parse --verify --quiet HEAD^2 >/dev/null; then
+              CHANGED_FILES="$(git -c core.quotepath=false diff --name-only HEAD^1 HEAD)"
+            else
+              CHANGED_FILES="$(git -c core.quotepath=false diff --name-only "${PR_BASE_SHA}...HEAD")"
+            fi
+            if printf '%s\n' "$CHANGED_FILES" | grep -Eq '^(3d-printing/|\.github/workflows/3d-printing-validation\.yml$)'; then
+              RUN_VALIDATION="true"
+              REASON="pull request modified 3d-printing/** or validation workflow"
+            fi
+          elif [ "$EVENT_NAME" = "push" ]; then
+            if [ -z "$PUSH_BEFORE_SHA" ] || [ "$PUSH_BEFORE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
+              RUN_VALIDATION="true"
+              REASON="push base commit unavailable; running full validation"
+            else
+              CHANGED_FILES="$(git -c core.quotepath=false diff --name-only "$PUSH_BEFORE_SHA" HEAD)"
+              if printf '%s\n' "$CHANGED_FILES" | grep -Eq '^(3d-printing/|\.github/workflows/3d-printing-validation\.yml$)'; then
+                RUN_VALIDATION="true"
+                REASON="push modified 3d-printing/** or validation workflow"
+              fi
+            fi
+          fi
+
+          {
+            echo "run_validation=$RUN_VALIDATION"
+            echo "reason=$REASON"
+            echo "checkout_sha=$CHECKOUT_SHA"
+            echo "pr_head_sha=$EFFECTIVE_PR_HEAD"
+          } >> "$GITHUB_OUTPUT"
+          echo "run_validation=$RUN_VALIDATION ($REASON)"
+          echo "PR Head SHA: $EFFECTIVE_PR_HEAD"
+          echo "Tested Checkout SHA: $CHECKOUT_SHA"
+
+      - name: Record skipped validation summary
+        if: steps.changes.outputs.run_validation != 'true'
+        env:
+          PR_HEAD_SHA: ${{ steps.changes.outputs.pr_head_sha }}
+          CHECKOUT_SHA: ${{ steps.changes.outputs.checkout_sha }}
+          REASON: ${{ steps.changes.outputs.reason }}
+        run: |
+          {
+            echo "### 3D Printing STL Validation (Skipped)"
+            echo ""
+            echo "- **PR Head SHA**: \`${PR_HEAD_SHA}\`"
+            echo "- **Tested Checkout SHA**: \`${CHECKOUT_SHA}\`"
+            echo "- **Status**: PASS (skipped — ${REASON})"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install OpenGL and font runtime libraries for CadQuery
+        if: steps.changes.outputs.run_validation == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 \
+            libglu1-mesa \
+            libxrender1 \
+            libx11-6 \
+            libglib2.0-0 \
+            libfontconfig1
+
+      - name: Set up uv
+        if: steps.changes.outputs.run_validation == 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Run CadQuery and exported STL unit tests
+        if: steps.changes.outputs.run_validation == 'true'
+        run: |
+          uv run --python 3.11 --with-requirements 3d-printing/requirements.txt \
+            python -m unittest discover -s 3d-printing/tests -v
+
+      - name: Validate published binary STL files and record summary
+        if: steps.changes.outputs.run_validation == 'true'
+        env:
+          PR_HEAD_SHA: ${{ steps.changes.outputs.pr_head_sha }}
+          CHECKOUT_SHA: ${{ steps.changes.outputs.checkout_sha }}
+        run: |
+          shopt -s nullglob
+          stl_files=(3d-printing/examples/*/*.stl)
+          if [ ${#stl_files[@]} -eq 0 ]; then
+            echo "No published STL files found under 3d-printing/examples/*/*.stl"
+            exit 1
+          fi
+          uv run --python 3.11 --with-requirements 3d-printing/requirements.txt \
+            python 3d-printing/utils/stl_validation.py \
+            "${stl_files[@]}" \
+            --profile auto \
+            --pr-head-sha "$PR_HEAD_SHA" \
+            --checkout-sha "$CHECKOUT_SHA" \
+            --markdown-summary "$GITHUB_STEP_SUMMARY"

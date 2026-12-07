@@ -1,0 +1,5 @@
+# Pinned Python 3.11 dependencies for 3D printing CAD generation and STL validation.
+cadquery==2.8.0
+trimesh==5.2.2
+numpy==2.4.6
+scipy==1.17.1
