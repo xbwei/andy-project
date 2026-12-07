@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Minimalist Ribbon Phone Stand | 3D Printing</title>
+  <title>Compact Folding Phone Stand | 3D Printing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
@@ -76,15 +76,15 @@
     <a class="back-link" href="../../">← Back to 3D Printing</a>
 
     <header>
-      <h1>Minimalist Ribbon Phone Stand</h1>
-      <p>An ultra-lightweight, compact single-piece ribbon stand (86 × 80 × 50 mm, ~46 g) that holds a large cased smartphone upright or sideways for watching videos while eating or cooking.</p>
+      <h1>Compact Folding Phone Stand</h1>
+      <p>A pocket-sized, steplessly adjustable folding smartphone stand with a 3D-printed M8 clamping thumbscrew and knurled nut — zero metal hardware, zero supports, and ~42 g of white PLA.</p>
     </header>
 
     <main>
-      <section class="card model-card" aria-label="Minimalist Ribbon Phone Stand Details">
+      <section class="card model-card" aria-label="Compact Folding Phone Stand Details">
         <div class="status-banner">
           <h2>Ready for Review &amp; Test Print</h2>
-          <p>The lightweight single-piece CadQuery ribbon model is verified for solid validity, 0° overhang side-printing, portrait and landscape fit, and anti-tip stability. Once the first physical print in white PLA on the Bambu Lab A1 mini succeeds, the verified binary STL and interactive 3D viewer will be published here.</p>
+          <p>The 4-part parametric CadQuery assembly (inner cradle, nested outer leg, coarse M8 × 2.0 mm thumbscrew, and knurled nut) is verified for solid validity, helical thread clearance, folded &amp; open collision freedom, and anti-tip stability. Once the first physical print on the Bambu Lab A1 mini succeeds, the verified binary STL and interactive 3D viewer will be published here.</p>
         </div>
 
         <div class="actions">
@@ -92,11 +92,12 @@
         </div>
 
         <ul class="info-list">
-          <li><strong>Ultra-Light Compact Form:</strong> 86.1 × 79.7 × 50.0 mm with a slim 3.2 mm hollow triangular ribbon loop — light, airy, takes minimal counter space, zero assembly</li>
-          <li><strong>Portrait &amp; Landscape Ready:</strong> Universal 58° ergonomic angle with a 14.5 mm pocket sized for a 165 × 83 × 12 mm cased phone; clears the rear camera bump in portrait and leaves the charging port fully open in landscape</li>
-          <li><strong>Print Orientation:</strong> Prints flat on its side (<code>Z = 0</code> to <code>50 mm</code>) with 0° overhangs and continuous perimeter strength around every bend</li>
-          <li><strong>Target Printer:</strong> Bambu Lab A1 mini (180 × 180 × 180 mm) · 0.4 mm nozzle · White PLA (~46 g, ~50 min)</li>
-          <li><strong>Suggested Slicer Settings:</strong> Bambu Studio · 0.20 mm Standard · 4 wall loops (solid 3.2 mm walls) · Supports disabled</li>
+          <li><strong>Stepless Angle Lock:</strong> Twist the side thumbscrew half a turn to lock rigidly at any angle from ~40° (cooking) through 56° (eating) to 68° (upright desk) — prevents leg splaying on smooth countertops</li>
+          <li><strong>Nested Compact Folding:</strong> The inner cradle nests flush inside the outer U-frame leg (63 × 97 mm folded) for easy kitchen drawer or pocket storage</li>
+          <li><strong>Portrait &amp; Landscape Fit:</strong> Sized for a 165 × 83 × 12 mm cased phone with a 14.5 mm J-hook pocket; backrest sits flush in front of the hinge &amp; knobs so wide landscape phones rest flat with unobstructed side charging</li>
+          <li><strong>Support-Free 4-Part Plate:</strong> All 4 parts fit on one compact 132 × 97 × 68 mm Bambu Lab A1 mini plate with 0°/45° support-free geometry</li>
+          <li><strong>Target Printer:</strong> Bambu Lab A1 mini (180 × 180 × 180 mm) · 0.4 mm nozzle · White PLA (~42 g)</li>
+          <li><strong>Suggested Slicer Settings:</strong> Bambu Studio · 0.20 mm Standard (or 0.16 mm for extra-smooth threads) · 4 wall loops · 20% gyroid infill · Supports disabled</li>
         </ul>
 
         <pre class="cmd-box">uv run --python 3.11 --with cadquery python 3d-printing/examples/phone-stand/phone_stand.py --output 3d-printing/output/phone_stand.stl</pre>

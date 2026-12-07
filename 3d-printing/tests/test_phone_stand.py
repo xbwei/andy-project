@@ -1,8 +1,10 @@
-"""Geometry, fit, clearance, stability, and printability tests for the ribbon phone stand."""
+"""Geometry, thread clearance, folding kinematics, stability, and export tests."""
 
 from __future__ import annotations
 
 import importlib.util
+from itertools import combinations
+import math
 import struct
 import tempfile
 import unittest
@@ -26,107 +28,125 @@ def _solid_overlap_volume(wp_a: cq.Workplane, wp_b: cq.Workplane) -> float:
 
 
 class PhoneStandGeometryTests(unittest.TestCase):
-    """Verify lightweight ribbon validity, portrait/landscape fit, stability, and STL export."""
+    """Verify 4-part print plate, M8 threads, folding/open poses, stability, and STL export."""
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.model = phone_stand.build_phone_stand()
-        cls.metrics = phone_stand.inspect_model(cls.model)
+        cls.plate_parts = phone_stand.build_print_plate_parts()
+        cls.plate_model = phone_stand.build_print_plate()
+        cls.plate_metrics = phone_stand.inspect_print_plate(cls.plate_parts)
 
-    def test_default_dimensions_validity_and_build_volume(self) -> None:
-        metrics = self.metrics
+    def test_print_plate_validity_bed_contact_and_build_volume(self) -> None:
+        metrics = self.plate_metrics
 
-        self.assertEqual(metrics["solid_count"], 1)
-        self.assertTrue(metrics["is_valid"])
+        self.assertEqual(metrics["part_count"], 4)
+        self.assertTrue(metrics["all_valid"])
         self.assertTrue(metrics["fits_a1_mini"])
-        self.assertLessEqual(metrics["x_len_mm"], 95.0)
-        self.assertLessEqual(metrics["y_len_mm"], 88.0)
-        self.assertAlmostEqual(metrics["z_len_mm"], phone_stand.STAND_WIDTH_MM, places=3)
         self.assertAlmostEqual(metrics["z_min_mm"], 0.0, places=4)
-        self.assertAlmostEqual(metrics["z_max_mm"], phone_stand.STAND_WIDTH_MM, places=4)
-        # Lightweight ribbon stays compact and economical (< 55,000 mm^3)
-        self.assertGreater(metrics["volume_mm3"], 30000.0)
-        self.assertLess(metrics["volume_mm3"], 55000.0)
+        self.assertLessEqual(metrics["x_len_mm"], 145.0)
+        self.assertLessEqual(metrics["y_len_mm"], 115.0)
+        self.assertLessEqual(metrics["z_len_mm"], 85.0)
+        self.assertGreater(metrics["total_volume_mm3"], 40000.0)
+        self.assertLess(metrics["total_volume_mm3"], 68000.0)
 
-    def test_support_free_side_print_and_hollow_truss_profile(self) -> None:
-        """Verify flat Z = 0 print bed contact, flat Y = 0 desk base, and hollow center."""
-        bed_faces = self.model.faces("<Z").vals()
-        self.assertEqual(len(bed_faces), 1)
-        self.assertAlmostEqual(bed_faces[0].Center().z, 0.0, places=4)
+        for name, wp in self.plate_parts.items():
+            with self.subTest(part=name):
+                bb = wp.val().BoundingBox()
+                self.assertAlmostEqual(bb.zmin, 0.0, places=4)
+                bottom_faces = wp.faces("<Z").vals()
+                self.assertGreaterEqual(len(bottom_faces), 1)
+                for face in bottom_faces:
+                    self.assertAlmostEqual(face.Center().z, 0.0, places=4)
 
-        top_faces = self.model.faces(">Z").vals()
-        self.assertEqual(len(top_faces), 1)
-        self.assertAlmostEqual(top_faces[0].Center().z, phone_stand.STAND_WIDTH_MM, places=4)
-
-        # Mid-width horizontal slice must have 2 loops: outer ribbon + hollow triangular core
-        mid_slice = self.model.section(height=phone_stand.STAND_WIDTH_MM / 2.0)
-        self.assertEqual(len(mid_slice.wires().vals()), 2)
-
-        # Standing base at Y = 0 must rest cleanly flat on the tabletop
-        desk_faces = self.model.faces("<Y").vals()
-        self.assertGreaterEqual(len(desk_faces), 1)
-        for face in desk_faces:
-            self.assertAlmostEqual(face.Center().y, 0.0, places=4)
-
-    def test_portrait_and_landscape_phone_fit_and_retaining_lip(self) -> None:
-        """Verify 165 x 83 x 12 mm cased phone clears the stand and stays retained by the lip."""
-        for orient in ("portrait", "landscape"):
-            with self.subTest(orientation=orient):
-                phone = phone_stand.build_phone_solid(
-                    orientation=orient, clearance_mm=0.25
+    def test_print_plate_parts_have_safe_xy_spacing(self) -> None:
+        """Verify all 4 printed parts sit cleanly separated on the build plate."""
+        for name_a, name_b in combinations(self.plate_parts.keys(), 2):
+            with self.subTest(pair=(name_a, name_b)):
+                bb_a = self.plate_parts[name_a].val().BoundingBox()
+                bb_b = self.plate_parts[name_b].val().BoundingBox()
+                dx = max(bb_a.xmin - bb_b.xmax, bb_b.xmin - bb_a.xmax, 0.0)
+                dy = max(bb_a.ymin - bb_b.ymax, bb_b.ymin - bb_a.ymax, 0.0)
+                gap = math.hypot(dx, dy)
+                self.assertGreaterEqual(
+                    gap,
+                    phone_stand.PLATE_GAP_MM - 0.1,
+                    f"{name_a} and {name_b} are too close on the print plate ({gap:.2f} mm).",
                 )
-                overlap = _solid_overlap_volume(self.model, phone)
+
+    def test_folded_and_open_poses_assemble_collision_free_including_threads(self) -> None:
+        """Verify zero solid interference across folded + open angles and helical threads."""
+        # 1. Folded compact pocket pose
+        folded = phone_stand.build_assembled_parts(folded=True)
+        for name_a, name_b in combinations(folded.keys(), 2):
+            with self.subTest(pose="folded", pair=(name_a, name_b)):
+                overlap = _solid_overlap_volume(folded[name_a], folded[name_b])
                 self.assertLess(
                     overlap,
                     1e-3,
-                    f"{orient} phone interfered with ribbon stand: {overlap:.3f} mm^3",
-                )
-                self.assertGreater(phone.val().BoundingBox().ymin, 4.0)
-
-                # Shifting phone forward (-X by 4 mm) must collide with the front retaining lip
-                phone_forward = phone.translate((-4.0, 0.0, 0.0))
-                lip_overlap = _solid_overlap_volume(self.model, phone_forward)
-                self.assertGreater(
-                    lip_overlap,
-                    50.0,
-                    f"{orient} phone was not caught by front retaining lip.",
+                    f"Folded collision between {name_a} and {name_b}: {overlap:.3f} mm^3",
                 )
 
-    def test_standing_stability_for_portrait_and_landscape(self) -> None:
-        """Verify rock-solid anti-tip margins with a heavy 270 g cased phone."""
-        for orient in ("portrait", "landscape"):
-            with self.subTest(orientation=orient):
-                stab = phone_stand.evaluate_stability(self.model, orientation=orient)
-                self.assertGreater(stab["forward_margin_mm"], 28.0)
-                self.assertGreater(stab["backward_margin_mm"], 28.0)
-                self.assertGreaterEqual(stab["forward_tip_deg"], 30.0)
-                self.assertGreaterEqual(stab["backward_tip_deg"], 20.0)
+        # 2. Standing working poses (cooking, dining, upright) with portrait & landscape phones
+        for angle_deg in phone_stand.PRESET_ANGLES_DEG:
+            assembled = phone_stand.build_assembled_parts(angle_deg=angle_deg)
+            for name_a, name_b in combinations(assembled.keys(), 2):
+                with self.subTest(angle_deg=angle_deg, pair=(name_a, name_b)):
+                    overlap = _solid_overlap_volume(assembled[name_a], assembled[name_b])
+                    self.assertLess(
+                        overlap,
+                        1e-3,
+                        f"Collision at {angle_deg} deg between {name_a} and {name_b}: "
+                        f"{overlap:.3f} mm^3",
+                    )
+
+            for orient in ("portrait", "landscape"):
+                with self.subTest(angle_deg=angle_deg, orientation=orient):
+                    phone = phone_stand.build_phone_solid(
+                        angle_deg=angle_deg, orientation=orient, clearance_mm=0.25
+                    )
+                    self.assertGreater(phone.val().BoundingBox().zmin, 2.0)
+                    for part_name, part_wp in assembled.items():
+                        overlap = _solid_overlap_volume(phone, part_wp)
+                        self.assertLess(
+                            overlap,
+                            1e-3,
+                            f"{orient} phone collided with {part_name} at {angle_deg} deg.",
+                        )
+
+    def test_standing_stability_across_angles_and_orientations(self) -> None:
+        """Verify anti-tip stability with a 270 g cased phone across 42-68 deg."""
+        for angle_deg in phone_stand.PRESET_ANGLES_DEG:
+            for orient in ("portrait", "landscape"):
+                with self.subTest(angle_deg=angle_deg, orientation=orient):
+                    stab = phone_stand.evaluate_stability(angle_deg, orientation=orient)
+                    self.assertGreater(stab["forward_margin_mm"], 8.0)
+                    self.assertGreater(stab["backward_margin_mm"], 45.0)
+                    self.assertGreaterEqual(stab["forward_tip_deg"], 9.0)
+                    self.assertGreaterEqual(stab["backward_tip_deg"], 35.0)
 
     def test_invalid_parameters_raise_value_error(self) -> None:
         with self.assertRaises(ValueError):
-            phone_stand.validate_parameters(stand_width=0.0)
-        with self.assertRaises(ValueError):
-            phone_stand.validate_parameters(ribbon_thickness=1.5)
+            phone_stand.validate_parameters(cradle_width=0.0)
         with self.assertRaises(ValueError):
             phone_stand.validate_parameters(phone_pocket_depth=10.0)
         with self.assertRaises(ValueError):
-            phone_stand.validate_parameters(viewing_angle_deg=85.0)
+            phone_stand.validate_parameters(leg_length=70.0, cradle_pivot_height=78.0)
         with self.assertRaises(ValueError):
-            phone_stand.validate_parameters(base_length=55.0)
+            phone_stand.validate_parameters(angles_deg=(85.0,))
         with self.assertRaises(ValueError):
             phone_stand.build_phone_solid(orientation="diagonal")
 
     def test_stl_export_writes_valid_binary_mesh(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             stl_path = Path(tmpdir) / "phone_stand.stl"
-            exported = phone_stand.export_stl(self.model, stl_path)
+            exported = phone_stand.export_stl(self.plate_model, stl_path)
             self.assertEqual(exported, stl_path)
             self.assertTrue(stl_path.is_file())
 
             data = stl_path.read_bytes()
             self.assertGreater(len(data), 84)
             tri_count = struct.unpack("<I", data[80:84])[0]
-            self.assertGreater(tri_count, 500)
+            self.assertGreater(tri_count, 1000)
             self.assertEqual(len(data), 84 + tri_count * 50)
 
             xs, ys, zs = [], [], []
@@ -140,13 +160,13 @@ class PhoneStandGeometryTests(unittest.TestCase):
                     zs.append(vals[idx + 2])
 
             self.assertAlmostEqual(
-                max(xs) - min(xs), self.metrics["x_len_mm"], places=2
+                max(xs) - min(xs), self.plate_metrics["x_len_mm"], places=2
             )
             self.assertAlmostEqual(
-                max(ys) - min(ys), self.metrics["y_len_mm"], places=2
+                max(ys) - min(ys), self.plate_metrics["y_len_mm"], places=2
             )
             self.assertAlmostEqual(
-                max(zs) - min(zs), self.metrics["z_len_mm"], places=2
+                max(zs) - min(zs), self.plate_metrics["z_len_mm"], places=2
             )
             self.assertAlmostEqual(min(zs), 0.0, places=3)
 

@@ -16,7 +16,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `fonts/`: Bundled SIL OFL 1.1 `Pacifico-Regular.ttf` script font and `OFL.txt` license for reproducible cross-platform lettering.
   - `index.html`: Interactive 3D STL viewer, download link, slicer settings, and CadQuery source showcase.
 - [`examples/phone-stand/`](./examples/phone-stand/):
-  - `phone_stand.py`: Parametric CadQuery script for the ultra-light single-piece 86 × 80 × 50 mm minimalist ribbon phone stand (~46 g PLA, zero supports, zero assembly, portrait & landscape at 58° for a 165 × 83 × 12 mm cased phone).
+  - `phone_stand.py`: Parametric CadQuery script for the compact folding thumbscrew phone stand (nested inner cradle, outer folding leg, and 3D-printed M8 × 2.0 mm thumbscrew + knurled nut, ~42 g PLA, support-free on one 132 × 97 × 68 mm A1 mini plate).
   - `index.html`: Design overview, suggested slicer settings, and CadQuery source link (awaiting first physical test print before publishing the verified binary STL).
 - [`tests/`](./tests/): Automated CadQuery geometry, stability, STL export, and published STL verification tests (`test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`).
 
