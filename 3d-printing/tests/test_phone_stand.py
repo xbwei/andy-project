@@ -1,4 +1,4 @@
-"""Geometry, fit, clearance, stability, and printability tests for the phone stand."""
+"""Geometry, fit, clearance, stability, and printability tests for the ribbon phone stand."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def _solid_overlap_volume(wp_a: cq.Workplane, wp_b: cq.Workplane) -> float:
 
 
 class PhoneStandGeometryTests(unittest.TestCase):
-    """Verify single-solid validity, 3-angle fit, stability, printability, and STL export."""
+    """Verify lightweight ribbon validity, portrait/landscape fit, stability, and STL export."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -39,115 +39,82 @@ class PhoneStandGeometryTests(unittest.TestCase):
         self.assertEqual(metrics["solid_count"], 1)
         self.assertTrue(metrics["is_valid"])
         self.assertTrue(metrics["fits_a1_mini"])
-        self.assertAlmostEqual(metrics["x_len_mm"], phone_stand.STAND_WIDTH_MM, places=3)
-        self.assertAlmostEqual(metrics["y_len_mm"], phone_stand.STAND_LENGTH_MM, places=3)
-        self.assertGreater(metrics["z_len_mm"], 88.0)
-        self.assertLess(metrics["z_len_mm"], 98.0)
+        self.assertLessEqual(metrics["x_len_mm"], 95.0)
+        self.assertLessEqual(metrics["y_len_mm"], 88.0)
+        self.assertAlmostEqual(metrics["z_len_mm"], phone_stand.STAND_WIDTH_MM, places=3)
         self.assertAlmostEqual(metrics["z_min_mm"], 0.0, places=4)
-        self.assertGreater(metrics["volume_mm3"], 120000.0)
+        self.assertAlmostEqual(metrics["z_max_mm"], phone_stand.STAND_WIDTH_MM, places=4)
+        # Lightweight ribbon stays compact and economical (< 55,000 mm^3)
+        self.assertGreater(metrics["volume_mm3"], 30000.0)
+        self.assertLess(metrics["volume_mm3"], 55000.0)
 
-    def test_flat_base_contact_and_swipe_notch_geometry(self) -> None:
-        """Verify flat Z = 0 base contact and centered open swipe-up recess."""
-        bottom_faces = self.model.faces("<Z").vals()
-        self.assertGreaterEqual(len(bottom_faces), 1)
-        for face in bottom_faces:
-            self.assertAlmostEqual(face.Center().z, 0.0, places=4)
+    def test_support_free_side_print_and_hollow_truss_profile(self) -> None:
+        """Verify flat Z = 0 print bed contact, flat Y = 0 desk base, and hollow center."""
+        bed_faces = self.model.faces("<Z").vals()
+        self.assertEqual(len(bed_faces), 1)
+        self.assertAlmostEqual(bed_faces[0].Center().z, 0.0, places=4)
 
-        # Solid base slab at Z = 5 mm must form a single continuous footprint
-        base_slice = self.model.section(height=5.0)
-        self.assertEqual(len(base_slice.wires().vals()), 1)
-        base_bb = base_slice.val().BoundingBox()
-        self.assertAlmostEqual(base_bb.xlen, phone_stand.STAND_WIDTH_MM, places=2)
-        self.assertAlmostEqual(base_bb.ylen, phone_stand.STAND_LENGTH_MM, places=2)
+        top_faces = self.model.faces(">Z").vals()
+        self.assertEqual(len(top_faces), 1)
+        self.assertAlmostEqual(top_faces[0].Center().z, phone_stand.STAND_WIDTH_MM, places=4)
 
-        # Verify centered 24 mm swipe recess above deck floor (Z = 10..20 mm) is clear
-        notch_probe = (
-            cq.Workplane("XY")
-            .center(0.0, 35.0)
-            .rect(phone_stand.SWIPE_NOTCH_WIDTH_MM - 1.0, 66.0)
-            .extrude(12.0)
-            .translate((0.0, 0.0, phone_stand.DECK_FLOOR_Z_MM + 0.5))
-        )
-        self.assertAlmostEqual(_solid_overlap_volume(self.model, notch_probe), 0.0, places=3)
+        # Mid-width horizontal slice must have 2 loops: outer ribbon + hollow triangular core
+        mid_slice = self.model.section(height=phone_stand.STAND_WIDTH_MM / 2.0)
+        self.assertEqual(len(mid_slice.wires().vals()), 2)
 
-        # Mid-backrest slice (Z = 50 mm) must be a single clean slab section
-        back_slice = self.model.section(height=50.0)
-        self.assertEqual(len(back_slice.wires().vals()), 1)
+        # Standing base at Y = 0 must rest cleanly flat on the tabletop
+        desk_faces = self.model.faces("<Y").vals()
+        self.assertGreaterEqual(len(desk_faces), 1)
+        for face in desk_faces:
+            self.assertAlmostEqual(face.Center().y, 0.0, places=4)
 
-    def test_all_three_grooves_fit_and_lock_portrait_and_landscape(self) -> None:
-        """Verify zero nominal overlap AND positive retaining-ridge contact in all 3 grooves."""
-        specs = phone_stand.compute_groove_specs()
-        self.assertEqual(len(specs), 3)
+    def test_portrait_and_landscape_phone_fit_and_retaining_lip(self) -> None:
+        """Verify 165 x 83 x 12 mm cased phone clears the stand and stays retained by the lip."""
+        for orient in ("portrait", "landscape"):
+            with self.subTest(orientation=orient):
+                phone = phone_stand.build_phone_solid(
+                    orientation=orient, clearance_mm=0.25
+                )
+                overlap = _solid_overlap_volume(self.model, phone)
+                self.assertLess(
+                    overlap,
+                    1e-3,
+                    f"{orient} phone interfered with ribbon stand: {overlap:.3f} mm^3",
+                )
+                self.assertGreater(phone.val().BoundingBox().ymin, 4.0)
 
-        for spec in specs:
-            idx = int(spec["groove_index"])
-            # Portrait contact point stays above phone COM (82.5 mm) and below camera bump (~120 mm)
-            self.assertGreaterEqual(spec["portrait_contact_len_mm"], 80.0)
-            self.assertLessEqual(spec["portrait_contact_len_mm"], 115.0)
+                # Shifting phone forward (-X by 4 mm) must collide with the front retaining lip
+                phone_forward = phone.translate((-4.0, 0.0, 0.0))
+                lip_overlap = _solid_overlap_volume(self.model, phone_forward)
+                self.assertGreater(
+                    lip_overlap,
+                    50.0,
+                    f"{orient} phone was not caught by front retaining lip.",
+                )
 
-            # Retaining ridge must rise above the phone's bottom-front corner B
-            self.assertGreater(spec["ridge_top_z_mm"], spec["z_front_corner_mm"] + 2.0)
-
-            for orient in ("portrait", "landscape"):
-                with self.subTest(groove=idx, orientation=orient):
-                    phone_nominal = phone_stand.build_phone_solid(
-                        groove_index=idx,
-                        orientation=orient,
-                        clearance_mm=0.25,
-                        forward_shift_mm=0.0,
-                    )
-                    nominal_overlap = _solid_overlap_volume(self.model, phone_nominal)
-                    self.assertLess(
-                        nominal_overlap,
-                        1e-3,
-                        f"Groove {idx} ({orient}) interfered with stand: {nominal_overlap:.3f} mm^3",
-                    )
-                    self.assertGreaterEqual(
-                        phone_nominal.val().BoundingBox().zmin,
-                        phone_stand.DECK_FLOOR_Z_MM,
-                    )
-
-                    # Nudging the phone 1.0 mm forward (-Y) must immediately hit the retaining ridge
-                    phone_nudged = phone_stand.build_phone_solid(
-                        groove_index=idx,
-                        orientation=orient,
-                        clearance_mm=0.25,
-                        forward_shift_mm=1.0,
-                    )
-                    lock_overlap = _solid_overlap_volume(self.model, phone_nudged)
-                    self.assertGreater(
-                        lock_overlap,
-                        25.0,
-                        f"Groove {idx} ({orient}) did not engage retaining ridge on -1 mm shift "
-                        f"(overlap={lock_overlap:.2f} mm^3).",
-                    )
-
-    def test_standing_stability_across_all_grooves_and_orientations(self) -> None:
-        """Verify anti-tip stability margins with a heavy 270 g cased phone."""
-        for idx in (1, 2, 3):
-            for orient in ("portrait", "landscape"):
-                with self.subTest(groove=idx, orientation=orient):
-                    stab = phone_stand.evaluate_stability(
-                        self.model, groove_index=idx, orientation=orient
-                    )
-                    self.assertGreater(stab["forward_margin_mm"], 40.0)
-                    self.assertGreater(stab["backward_margin_mm"], 24.0)
-                    self.assertGreaterEqual(stab["forward_tip_deg"], 45.0)
-                    self.assertGreaterEqual(stab["backward_tip_deg"], 20.0)
+    def test_standing_stability_for_portrait_and_landscape(self) -> None:
+        """Verify rock-solid anti-tip margins with a heavy 270 g cased phone."""
+        for orient in ("portrait", "landscape"):
+            with self.subTest(orientation=orient):
+                stab = phone_stand.evaluate_stability(self.model, orientation=orient)
+                self.assertGreater(stab["forward_margin_mm"], 28.0)
+                self.assertGreater(stab["backward_margin_mm"], 28.0)
+                self.assertGreaterEqual(stab["forward_tip_deg"], 30.0)
+                self.assertGreaterEqual(stab["backward_tip_deg"], 20.0)
 
     def test_invalid_parameters_raise_value_error(self) -> None:
         with self.assertRaises(ValueError):
             phone_stand.validate_parameters(stand_width=0.0)
         with self.assertRaises(ValueError):
-            phone_stand.validate_parameters(backrest_angle_deg=40.0)
+            phone_stand.validate_parameters(ribbon_thickness=1.5)
         with self.assertRaises(ValueError):
-            phone_stand.validate_parameters(backrest_rise_z=40.0)
+            phone_stand.validate_parameters(phone_pocket_depth=10.0)
         with self.assertRaises(ValueError):
-            phone_stand.validate_parameters(swipe_notch_width=60.0)
+            phone_stand.validate_parameters(viewing_angle_deg=85.0)
         with self.assertRaises(ValueError):
-            phone_stand.validate_parameters(stand_length=95.0)
+            phone_stand.validate_parameters(base_length=55.0)
         with self.assertRaises(ValueError):
-            phone_stand.build_phone_solid(groove_index=4)
+            phone_stand.build_phone_solid(orientation="diagonal")
 
     def test_stl_export_writes_valid_binary_mesh(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

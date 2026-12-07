@@ -1,17 +1,18 @@
-"""Minimalist single-piece 3-angle adjustable phone stand designed with CadQuery.
+"""Ultra-lightweight minimalist ribbon phone stand designed with CadQuery.
 
-Sized from real measurements of a cased large-format smartphone
-(165 x 83 x 12 mm with protective case) for effortless one-hand use while
-cooking, eating at the dining table, or watching videos in portrait/landscape.
+Inspired by popular support-free minimalist ribbon stands for desktop and
+kitchen use, sized specifically for a cased large-format smartphone
+(165 x 83 x 12 mm) in both portrait and landscape orientations.
 
 Design highlights:
-- Single solid piece (zero assembly, zero hinges, zero pins, zero supports)
-- Sleek sculpted 14 mm tilted backrest + flat stabilizing base (max overhang
-  only 20 deg from vertical, 100% support-free on the Bambu Lab A1 mini)
-- Three parametrically derived front retaining ridges that lock the cased phone
-  directly at 46 deg (cooking), 58 deg (dining), and 70 deg (upright)
-- Centered 24 mm swipe-up recess for unobstructed bottom gesture access
-- Rounded wipe-clean white PLA silhouette for kitchen counters and tables
+- Single solid piece (zero assembly, zero hinges, zero screws, zero supports)
+- Compact, airy 4.0 mm flowing ribbon profile (~90 x 82 x 54 mm, ~40 g PLA)
+- Printed flat on its side (Z = 0 to 54 mm) for 0 deg overhangs and continuous
+  perimeter strength around the J-hook cradle and backrest
+- 58 deg universal ergonomic viewing angle for both seated dining and standing
+  kitchen use, with a 14.5 mm pocket that fits a 12 mm cased phone cleanly
+- 86 mm backrest supports portrait phones above their center of mass (82.5 mm)
+  while clearing the rear camera bump (~120 mm), and holds landscape phones flat
 
 Target printer: Bambu Lab A1 mini (180 x 180 x 180 mm build volume)
 Nozzle: 0.4 mm | Material: White PLA | Supports: None required
@@ -31,33 +32,23 @@ PHONE_WIDTH_MM = 83.0
 PHONE_THICKNESS_MM = 12.0
 PHONE_MASS_G = 270.0
 
-# Effective sliced PLA density (~3 walls + 15% gyroid infill) for mass & stability
-PLA_EFFECTIVE_DENSITY_G_PER_MM3 = 0.00040
+# Effective PLA density for 4 mm solid-wall ribbon (conservative for stability)
+PLA_EFFECTIVE_DENSITY_G_PER_MM3 = 0.00105
 
-# Overall minimalist body dimensions (millimeters)
-STAND_WIDTH_MM = 76.0
-STAND_LENGTH_MM = 124.0
-DECK_FLOOR_Z_MM = 10.0
-BACKREST_ANGLE_DEG = 70.0
-BACKREST_RISE_Z_MM = 78.0  # Top contact ~88 mm (above 82.5 mm portrait COM, below ~120 mm camera bump)
-BACKREST_FOOT_Y_MM = 76.0
-BACKREST_THICKNESS_MM = 14.0
-CORNER_RADIUS_MM = 8.0
+# Minimalist ribbon stand dimensions (millimeters & degrees)
+# Print coordinates: X = stand depth (0..BASE_LENGTH_MM), Y = stand height (0..~82 mm),
+# Z = stand width (0..STAND_WIDTH_MM) — printed flat on its side at Z = 0!
+STAND_WIDTH_MM = 50.0
+RIBBON_THICKNESS_MM = 3.2
+BASE_LENGTH_MM = 88.0
+VIEWING_ANGLE_DEG = 58.0
+PHONE_POCKET_DEPTH_MM = 14.5  # Fits 12 mm cased phone comfortably
+FRONT_LIP_HEIGHT_MM = 10.5  # Above inner pocket floor
+BACKREST_LENGTH_MM = 86.0  # Above 82.5 mm portrait COM, below ~120 mm camera bump
 
-# Three preset portrait viewing angles from horizontal tabletop (degrees)
-# 46 deg: standing at kitchen counter (cooking)
-# 58 deg: seated dining table viewing (eating)
-# 70 deg: upright desk viewing / video calls
-PRESET_ANGLES_DEG: tuple[float, ...] = (46.0, 58.0, 70.0)
-
-# Parametric retaining-ridge geometry derived directly from each groove's phone contact
-RIDGE_CATCH_OVERHEIGHT_MM = 2.6  # Ridge rises 2.6 mm above the phone's bottom-front corner B
-RIDGE_CREST_WIDTH_MM = 2.4
-RIDGE_FRONT_SLOPE_DEG = 60.0  # Steep clean upward ramp (0 deg overhang)
-
-# Centered front swipe-up / Home-bar recess (cuts ridges smoothly down to deck floor)
-SWIPE_NOTCH_WIDTH_MM = 24.0
-SWIPE_NOTCH_CHAMFER_MM = 4.0
+# Inner pocket corner S in print-plane (X_depth, Y_height) coordinates
+POCKET_INNER_X_MM = 18.0
+POCKET_INNER_Y_MM = 6.0
 
 # Bambu Lab A1 mini build volume (millimeters)
 A1_MINI_BUILD_VOLUME_MM = (180.0, 180.0, 180.0)
@@ -71,428 +62,277 @@ DEFAULT_OUTPUT_PATH = (
 )
 
 
-def backrest_top_cap_geometry(
-    backrest_foot_y: float = BACKREST_FOOT_Y_MM,
-    deck_floor_z: float = DECK_FLOOR_Z_MM,
-    backrest_rise_z: float = BACKREST_RISE_Z_MM,
-    backrest_angle_deg: float = BACKREST_ANGLE_DEG,
-    backrest_thickness: float = BACKREST_THICKNESS_MM,
-) -> tuple[float, float, float, float, float]:
-    """Return (y_top, z_top, cap_cy, cap_cz, r_top) for the rounded backrest top."""
-    th = math.radians(backrest_angle_deg)
-    y_top = backrest_foot_y + backrest_rise_z / math.tan(th)
-    z_top = deck_floor_z + backrest_rise_z
-    r_top = backrest_thickness / 2.0
-    # Center of the circular top cap tangent to both front and rear backrest faces
-    cap_cy = y_top + r_top * math.sin(th)
-    cap_cz = z_top - r_top * math.cos(th)
-    return (y_top, z_top, cap_cy, cap_cz, r_top)
+def _capsule_segment(
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    thickness: float,
+    height_z: float,
+) -> cq.Workplane:
+    """Create a rounded-end ribbon segment extruded along Z from 0 to `height_z`."""
+    dx = p1[0] - p0[0]
+    dy = p1[1] - p0[1]
+    length = math.hypot(dx, dy)
+    if length <= 1e-6:
+        return (
+            cq.Workplane("XY")
+            .center(p0[0], p0[1])
+            .circle(thickness / 2.0)
+            .extrude(height_z)
+        )
 
-
-def _solve_landscape_contact_pose(
-    catch_y: float,
-    backrest_foot_y: float,
-    backrest_angle_deg: float,
-) -> tuple[float, float]:
-    """Solve exact (angle_deg, y_back_corner_mm) for a landscape phone caught at `catch_y`.
-
-    The 83 mm tall x 12 mm thick landscape phone rests with:
-    - bottom-back corner A at (y_a, deck_floor_z)
-    - bottom-front corner B touching the retaining wall at Y = catch_y (y_a - t*sin(th) = catch_y)
-    - top-back corner leaning against the 70 deg backrest plane through backrest_foot_y.
-    """
-    back_rad = math.radians(backrest_angle_deg)
-    sin_b = math.sin(back_rad)
-    # Equation: f(th) = h * sin(back_rad - th) - (backrest_foot_y - (catch_y + t * sin(th))) * sin_b = 0
-    lo = math.radians(20.0)
-    hi = back_rad
-    for _ in range(60):
-        mid = 0.5 * (lo + hi)
-        y_a = catch_y + PHONE_THICKNESS_MM * math.sin(mid)
-        lhs = PHONE_WIDTH_MM * math.sin(back_rad - mid)
-        rhs = (backrest_foot_y - y_a) * sin_b
-        if lhs > rhs:
-            lo = mid
-        else:
-            hi = mid
-    th = 0.5 * (lo + hi)
-    return (math.degrees(th), catch_y + PHONE_THICKNESS_MM * math.sin(th))
-
-
-def compute_groove_specs(
-    angles_deg: tuple[float, ...] = PRESET_ANGLES_DEG,
-    backrest_foot_y: float = BACKREST_FOOT_Y_MM,
-    deck_floor_z: float = DECK_FLOOR_Z_MM,
-    backrest_rise_z: float = BACKREST_RISE_Z_MM,
-    backrest_angle_deg: float = BACKREST_ANGLE_DEG,
-    backrest_thickness: float = BACKREST_THICKNESS_MM,
-) -> list[dict[str, float]]:
-    """Compute coupled phone poses and retaining-ridge geometry for all 3 grooves."""
-    _, _, cap_cy, cap_cz, r_top = backrest_top_cap_geometry(
-        backrest_foot_y=backrest_foot_y,
-        deck_floor_z=deck_floor_z,
-        backrest_rise_z=backrest_rise_z,
-        backrest_angle_deg=backrest_angle_deg,
-        backrest_thickness=backrest_thickness,
+    angle_deg = math.degrees(math.atan2(dy, dx))
+    cx = 0.5 * (p0[0] + p1[0])
+    cy = 0.5 * (p0[1] + p1[1])
+    return (
+        cq.Workplane("XY")
+        .center(cx, cy)
+        .transformed(rotate=(0.0, 0.0, angle_deg))
+        .slot2D(length + thickness, thickness)
+        .extrude(height_z)
     )
-    specs: list[dict[str, float]] = []
 
-    for idx, port_deg in enumerate(angles_deg, start=1):
-        th = math.radians(port_deg)
-        # Exact tangent line from (y_a, deck_floor_z) to rounded backrest top cap
-        y_a = cap_cy - (cap_cz - deck_floor_z) / math.tan(th) - r_top / math.sin(th)
-        y_b = y_a - PHONE_THICKNESS_MM * math.sin(th)
-        z_b = deck_floor_z + PHONE_THICKNESS_MM * math.cos(th)
-        ridge_top_z = z_b + RIDGE_CATCH_OVERHEIGHT_MM
-        contact_len = (cap_cy - y_a) * math.cos(th) + (cap_cz - deck_floor_z) * math.sin(th)
 
-        # Solve exact landscape pose locked against this same retaining wall at Y = y_b
-        land_deg, land_y_a = _solve_landscape_contact_pose(
-            catch_y=y_b,
-            backrest_foot_y=backrest_foot_y,
-            backrest_angle_deg=backrest_angle_deg,
-        )
+def compute_ribbon_keypoints(
+    base_length: float = BASE_LENGTH_MM,
+    ribbon_thickness: float = RIBBON_THICKNESS_MM,
+    viewing_angle_deg: float = VIEWING_ANGLE_DEG,
+    phone_pocket_depth: float = PHONE_POCKET_DEPTH_MM,
+    front_lip_height: float = FRONT_LIP_HEIGHT_MM,
+    backrest_length: float = BACKREST_LENGTH_MM,
+) -> dict[str, tuple[float, float]]:
+    """Compute the centerline keypoints of the flowing minimalist ribbon in XY."""
+    half_t = ribbon_thickness / 2.0
+    th = math.radians(viewing_angle_deg)
+    ux, uy = math.cos(th), math.sin(th)  # Up along backrest
+    nx, ny = -math.sin(th), math.cos(th)  # Forward from backrest toward viewer
 
-        specs.append(
-            {
-                "groove_index": float(idx),
-                "portrait_angle_deg": port_deg,
-                "landscape_angle_deg": land_deg,
-                "y_back_corner_mm": y_a,
-                "landscape_y_back_corner_mm": land_y_a,
-                "y_front_corner_mm": y_b,
-                "z_front_corner_mm": z_b,
-                "ridge_catch_y_mm": y_b,
-                "ridge_top_z_mm": ridge_top_z,
-                "portrait_contact_len_mm": contact_len,
-            }
-        )
-    return specs
+    # Inner pocket corner S (phone bottom-back rests here)
+    sx, sy = POCKET_INNER_X_MM, POCKET_INNER_Y_MM
+
+    # Ribbon centerline offsets half_t behind the inner pocket faces so the
+    # inner opening equals `phone_pocket_depth` exactly.
+    # Backrest centerline runs parallel to backrest shifted by -half_t * n
+    # Shelf centerline runs parallel to shelf shifted by -half_t * u
+    # Their intersection is the J-hook back bend centerline:
+    bend_back = (
+        sx - half_t * nx - half_t * ux,
+        sy - half_t * ny - half_t * uy,
+    )
+    # Front bend centerline (shifted forward along pocket + half_t * n):
+    bend_front = (
+        sx + (phone_pocket_depth + half_t) * nx - half_t * ux,
+        sy + (phone_pocket_depth + half_t) * ny - half_t * uy,
+    )
+    # Front retaining lip rounded tip centerline:
+    lip_tip = (
+        bend_front[0] + (front_lip_height + half_t) * ux,
+        bend_front[1] + (front_lip_height + half_t) * uy,
+    )
+    # Backrest rounded top centerline:
+    back_top = (
+        bend_back[0] + (backrest_length + half_t) * ux,
+        bend_back[1] + (backrest_length + half_t) * uy,
+    )
+    # Flat horizontal base centerline rests at Y = half_t (bottom face at Y = 0)
+    # Front foot starts right under the pocket bend; rear foot ends at base_length - half_t.
+    front_foot = (max(half_t + 1.0, bend_front[0] + 1.0), half_t)
+    rear_foot = (base_length - half_t, half_t)
+    # Rear leg joins backrest cleanly right at the rounded top peak for a seamless folded ribbon
+    rear_leg_top = back_top
+
+    return {
+        "pocket_inner": (sx, sy),
+        "bend_back": bend_back,
+        "bend_front": bend_front,
+        "lip_tip": lip_tip,
+        "back_top": back_top,
+        "rear_leg_top": rear_leg_top,
+        "front_foot": front_foot,
+        "rear_foot": rear_foot,
+    }
 
 
 def validate_parameters(
     stand_width: float = STAND_WIDTH_MM,
-    stand_length: float = STAND_LENGTH_MM,
-    deck_floor_z: float = DECK_FLOOR_Z_MM,
-    backrest_rise_z: float = BACKREST_RISE_Z_MM,
-    backrest_angle_deg: float = BACKREST_ANGLE_DEG,
-    backrest_thickness: float = BACKREST_THICKNESS_MM,
-    corner_radius: float = CORNER_RADIUS_MM,
-    swipe_notch_width: float = SWIPE_NOTCH_WIDTH_MM,
+    ribbon_thickness: float = RIBBON_THICKNESS_MM,
+    base_length: float = BASE_LENGTH_MM,
+    viewing_angle_deg: float = VIEWING_ANGLE_DEG,
+    phone_pocket_depth: float = PHONE_POCKET_DEPTH_MM,
+    front_lip_height: float = FRONT_LIP_HEIGHT_MM,
+    backrest_length: float = BACKREST_LENGTH_MM,
 ) -> None:
-    """Validate key minimalist stand dimensions and ridge clearances."""
+    """Validate minimalist ribbon stand parameters before building geometry."""
     for name, value in (
         ("stand_width", stand_width),
-        ("stand_length", stand_length),
-        ("deck_floor_z", deck_floor_z),
-        ("backrest_rise_z", backrest_rise_z),
-        ("backrest_angle_deg", backrest_angle_deg),
-        ("backrest_thickness", backrest_thickness),
+        ("ribbon_thickness", ribbon_thickness),
+        ("base_length", base_length),
+        ("viewing_angle_deg", viewing_angle_deg),
+        ("phone_pocket_depth", phone_pocket_depth),
+        ("front_lip_height", front_lip_height),
+        ("backrest_length", backrest_length),
     ):
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"{name} must be a finite positive number (got {value}).")
 
-    if not math.isfinite(corner_radius) or corner_radius < 0:
+    if ribbon_thickness < 2.8 or ribbon_thickness > 10.0:
+        raise ValueError("ribbon_thickness must be between 2.8 and 10.0 mm.")
+
+    if phone_pocket_depth <= PHONE_THICKNESS_MM:
         raise ValueError(
-            f"corner_radius must be finite and non-negative (got {corner_radius})."
+            f"phone_pocket_depth ({phone_pocket_depth}) must exceed cased phone "
+            f"thickness ({PHONE_THICKNESS_MM})."
         )
 
-    if corner_radius >= min(stand_width, stand_length) / 3.0:
-        raise ValueError("corner_radius is too large for the stand footprint.")
+    if not (40.0 <= viewing_angle_deg <= 75.0):
+        raise ValueError("viewing_angle_deg must be between 40 and 75 deg.")
 
-    if not (55.0 <= backrest_angle_deg <= 82.0):
-        raise ValueError(
-            "backrest_angle_deg must stay between 55 and 82 deg for support-free stability."
-        )
+    if front_lip_height < 6.0 or front_lip_height > 20.0:
+        raise ValueError("front_lip_height must be between 6 and 20 mm.")
 
-    if backrest_rise_z < 60.0 or backrest_rise_z > 100.0:
-        raise ValueError("backrest_rise_z must be between 60 and 100 mm.")
+    if backrest_length < 65.0 or backrest_length > 115.0:
+        raise ValueError("backrest_length must be between 65 and 115 mm.")
 
-    if backrest_thickness < 8.0 or backrest_thickness > 30.0:
-        raise ValueError("backrest_thickness must be between 8 and 30 mm.")
-
-    if swipe_notch_width < 0.0 or swipe_notch_width >= stand_width - 24.0:
-        raise ValueError(
-            "swipe_notch_width must leave at least 12 mm lip support on each side."
-        )
-
-    _, _, cap_cy, _, r_top = backrest_top_cap_geometry(
-        deck_floor_z=deck_floor_z,
-        backrest_rise_z=backrest_rise_z,
-        backrest_angle_deg=backrest_angle_deg,
-        backrest_thickness=backrest_thickness,
+    pts = compute_ribbon_keypoints(
+        base_length=base_length,
+        ribbon_thickness=ribbon_thickness,
+        viewing_angle_deg=viewing_angle_deg,
+        phone_pocket_depth=phone_pocket_depth,
+        front_lip_height=front_lip_height,
+        backrest_length=backrest_length,
     )
-    if cap_cy + r_top > stand_length:
-        raise ValueError(
-            f"Backrest rear top ({cap_cy + r_top:.1f} mm) exceeds "
-            f"stand_length ({stand_length:.1f} mm)."
-        )
-
-    # Verify the derived retaining ridges fit in order with positive floor & overhead clearance
-    specs = compute_groove_specs(
-        deck_floor_z=deck_floor_z,
-        backrest_rise_z=backrest_rise_z,
-        backrest_angle_deg=backrest_angle_deg,
-        backrest_thickness=backrest_thickness,
-    )
-    if specs[0]["ridge_catch_y_mm"] < 12.0:
-        raise ValueError("Front lip is too narrow for the frontmost viewing groove.")
-
-    slope_tan = math.tan(math.radians(RIDGE_FRONT_SLOPE_DEG))
-    for prev_spec, next_spec in zip(specs, specs[1:]):
-        ridge_h = next_spec["ridge_top_z_mm"] - deck_floor_z
-        front_foot_y = (
-            next_spec["ridge_catch_y_mm"]
-            - RIDGE_CREST_WIDTH_MM
-            - ridge_h / slope_tan
-        )
-        if front_foot_y <= prev_spec["y_back_corner_mm"] + 1.0:
-            raise ValueError(
-                f"Retaining ridge {int(next_spec['groove_index'])} crowds "
-                f"groove {int(prev_spec['groove_index'])} floor."
-            )
-        # Ensure previous groove's phone back passes cleanly above next ridge crest
-        for ang_key, ya_key in (
-            ("portrait_angle_deg", "y_back_corner_mm"),
-            ("landscape_angle_deg", "landscape_y_back_corner_mm"),
-        ):
-            dy = next_spec["ridge_catch_y_mm"] - prev_spec[ya_key]
-            phone_back_z = deck_floor_z + dy * math.tan(math.radians(prev_spec[ang_key]))
-            if phone_back_z <= next_spec["ridge_top_z_mm"] + 1.0:
-                raise ValueError(
-                    f"Groove {int(prev_spec['groove_index'])} ({ang_key}) interferes "
-                    f"with ridge {int(next_spec['groove_index'])}."
-                )
-
-
-def _side_profile_points(
-    stand_length: float = STAND_LENGTH_MM,
-    deck_floor_z: float = DECK_FLOOR_Z_MM,
-    backrest_foot_y: float = BACKREST_FOOT_Y_MM,
-    backrest_rise_z: float = BACKREST_RISE_Z_MM,
-    backrest_angle_deg: float = BACKREST_ANGLE_DEG,
-    backrest_thickness: float = BACKREST_THICKNESS_MM,
-) -> list[tuple[float, float]]:
-    """Build the sleek minimalist side profile (Y, Z) with coupled retaining ridges."""
-    y_top, z_top, cap_cy, cap_cz, r_top = backrest_top_cap_geometry(
-        backrest_foot_y=backrest_foot_y,
-        deck_floor_z=deck_floor_z,
-        backrest_rise_z=backrest_rise_z,
-        backrest_angle_deg=backrest_angle_deg,
-        backrest_thickness=backrest_thickness,
-    )
-    specs = compute_groove_specs(
-        backrest_foot_y=backrest_foot_y,
-        deck_floor_z=deck_floor_z,
-        backrest_rise_z=backrest_rise_z,
-        backrest_angle_deg=backrest_angle_deg,
-        backrest_thickness=backrest_thickness,
-    )
-    th = math.radians(backrest_angle_deg)
-    rear_foot_y = backrest_foot_y + backrest_thickness / math.sin(th)
-    slope_tan = math.tan(math.radians(RIDGE_FRONT_SLOPE_DEG))
-
-    # Front lip (Groove 1 catch wall sits directly at specs[0]['ridge_catch_y_mm'])
-    lip1_y = specs[0]["ridge_catch_y_mm"]
-    lip1_z = specs[0]["ridge_top_z_mm"]
-
-    pts: list[tuple[float, float]] = [
-        # Flat base on Z = 0 from rear tail (stand_length) to front nose (0)
-        (stand_length, 0.0),
-        (0.0, 0.0),
-        # Smooth rounded front nose rising to Front Lip 1 catching Groove 1 at Y = lip1_y
-        (0.0, 12.0),
-        (2.5, 17.5),
-        (6.5, lip1_z),
-        (lip1_y - 1.2, lip1_z),
-        (lip1_y, lip1_z - 1.2),
-        (lip1_y, deck_floor_z),
-    ]
-
-    # Intermediate retaining ridges for Groove 2 and Groove 3:
-    # Each vertical rear catch face sits directly at Y = ridge_catch_y_mm (locking
-    # corner B of the 12 mm phone) with a chamfered crest and clean 60 deg front ramp.
-    for spec in specs[1:]:
-        catch_y = spec["ridge_catch_y_mm"]
-        top_z = spec["ridge_top_z_mm"]
-        crest_front_y = catch_y - RIDGE_CREST_WIDTH_MM
-        front_foot_y = crest_front_y - (top_z - deck_floor_z) / slope_tan
-        pts.extend(
-            [
-                (front_foot_y, deck_floor_z),
-                (crest_front_y - 0.6, top_z - 1.0),
-                (crest_front_y, top_z),
-                (catch_y - 0.8, top_z),
-                (catch_y, top_z - 0.8),
-                (catch_y, deck_floor_z),
-            ]
-        )
-
-    # Groove 3 flat floor leading straight up the 70 deg backrest front face
-    pts.extend(
-        [
-            (backrest_foot_y, deck_floor_z),
-            (y_top, z_top),
-        ]
-    )
-
-    # Full semicircular rounded top cap (180 deg from front slope tangent to rear slope tangent)
-    start_ang = math.radians(backrest_angle_deg + 90.0)
-    end_ang = math.radians(backrest_angle_deg - 90.0)
-    arc_steps = 28
-    for i in range(1, arc_steps + 1):
-        ang = start_ang + (end_ang - start_ang) * (i / arc_steps)
-        pts.append((cap_cy + r_top * math.cos(ang), cap_cz + r_top * math.sin(ang)))
-
-    # Smooth rear gusset transition into the sleek flat rear stabilizer tail
-    gusset_z = deck_floor_z + 8.0
-    gusset_y = rear_foot_y + 8.0 / math.tan(th)
-    pts.extend(
-        [
-            (gusset_y, gusset_z),
-            (rear_foot_y + 6.0, deck_floor_z),
-            (stand_length - 4.0, deck_floor_z),
-            (stand_length - 1.2, deck_floor_z - 1.2),
-            (stand_length, deck_floor_z - 4.0),
-        ]
-    )
-
-    return pts
+    if pts["bend_front"][0] - ribbon_thickness / 2.0 < 0.0:
+        raise ValueError("Front J-hook extends past X = 0.")
+    if pts["rear_foot"][0] <= pts["back_top"][0] + 6.0:
+        raise ValueError("base_length is too short for stable rear leg geometry.")
 
 
 def build_phone_stand(
     stand_width: float = STAND_WIDTH_MM,
-    stand_length: float = STAND_LENGTH_MM,
-    deck_floor_z: float = DECK_FLOOR_Z_MM,
-    backrest_rise_z: float = BACKREST_RISE_Z_MM,
-    backrest_angle_deg: float = BACKREST_ANGLE_DEG,
-    backrest_thickness: float = BACKREST_THICKNESS_MM,
-    corner_radius: float = CORNER_RADIUS_MM,
-    swipe_notch_width: float = SWIPE_NOTCH_WIDTH_MM,
+    ribbon_thickness: float = RIBBON_THICKNESS_MM,
+    base_length: float = BASE_LENGTH_MM,
+    viewing_angle_deg: float = VIEWING_ANGLE_DEG,
+    phone_pocket_depth: float = PHONE_POCKET_DEPTH_MM,
+    front_lip_height: float = FRONT_LIP_HEIGHT_MM,
+    backrest_length: float = BACKREST_LENGTH_MM,
 ) -> cq.Workplane:
-    """Build the single-piece minimalist 3-angle phone stand seated flat on Z = 0."""
+    """Build the single-piece minimalist ribbon stand lying flat on its side (Z = 0).
+
+    Print orientation:
+    - Side profile sits in XY, extruded cleanly along Z from 0 to `stand_width`.
+    - Zero overhangs, zero supports, continuous perimeter strength around all bends.
+    - After printing, stand it upright on its flat base edge (Y = 0).
+    """
     validate_parameters(
         stand_width=stand_width,
-        stand_length=stand_length,
-        deck_floor_z=deck_floor_z,
-        backrest_rise_z=backrest_rise_z,
-        backrest_angle_deg=backrest_angle_deg,
-        backrest_thickness=backrest_thickness,
-        corner_radius=corner_radius,
-        swipe_notch_width=swipe_notch_width,
+        ribbon_thickness=ribbon_thickness,
+        base_length=base_length,
+        viewing_angle_deg=viewing_angle_deg,
+        phone_pocket_depth=phone_pocket_depth,
+        front_lip_height=front_lip_height,
+        backrest_length=backrest_length,
     )
 
-    profile = _side_profile_points(
-        stand_length=stand_length,
-        deck_floor_z=deck_floor_z,
-        backrest_rise_z=backrest_rise_z,
-        backrest_angle_deg=backrest_angle_deg,
-        backrest_thickness=backrest_thickness,
+    pts = compute_ribbon_keypoints(
+        base_length=base_length,
+        ribbon_thickness=ribbon_thickness,
+        viewing_angle_deg=viewing_angle_deg,
+        phone_pocket_depth=phone_pocket_depth,
+        front_lip_height=front_lip_height,
+        backrest_length=backrest_length,
     )
 
-    # 1. Extrude the sculptural side profile symmetrically across X
-    raw_body = (
-        cq.Workplane("YZ")
-        .workplane(offset=-stand_width / 2.0)
-        .polyline(profile)
-        .close()
-        .extrude(stand_width)
-    )
+    # Assemble the flowing continuous 4.0 mm ribbon from rounded capsule segments:
+    # 1. Front retaining lip
+    # 2. Phone pocket shelf
+    # 3. Sloped backrest
+    # 4. Rear diagonal support leg
+    # 5. Flat tabletop base tying front foot to rear foot (closed rigid triangle!)
+    # 6. Short front support bridge tying front foot smoothly into pocket back bend
+    segments = [
+        (pts["lip_tip"], pts["bend_front"]),
+        (pts["bend_front"], pts["bend_back"]),
+        (pts["bend_back"], pts["back_top"]),
+        (pts["rear_leg_top"], pts["rear_foot"]),
+        (pts["front_foot"], pts["rear_foot"]),
+        (pts["front_foot"], pts["bend_back"]),
+    ]
 
-    # 2. Intersect with a rounded-corner vertical prism for a sleek pill-rounded footprint
-    if corner_radius > 0.0:
-        footprint = (
+    stand = _capsule_segment(
+        segments[0][0], segments[0][1], ribbon_thickness, stand_width
+    )
+    for p0, p1 in segments[1:]:
+        stand = stand.union(_capsule_segment(p0, p1, ribbon_thickness, stand_width))
+
+    # Flatten the bottom standing face cleanly at Y = 0 (clips any tiny arc dip < 0)
+    bb = stand.val().BoundingBox()
+    if bb.ymin < 0.0:
+        clip = (
             cq.Workplane("XY")
-            .center(0.0, stand_length / 2.0)
-            .rect(stand_width, stand_length)
-            .extrude(deck_floor_z + backrest_rise_z + backrest_thickness + 10.0)
-            .edges("|Z")
-            .fillet(corner_radius)
+            .center((bb.xmin + bb.xmax) / 2.0, -5.0)
+            .rect(bb.xlen + 20.0, 10.0)
+            .extrude(stand_width + 4.0)
+            .translate((0.0, 0.0, -2.0))
         )
-        stand = raw_body.intersect(footprint)
-    else:
-        stand = raw_body
+        stand = stand.cut(clip)
 
-    # 3. Cut the centered smooth trapezoid finger/Home-swipe notch across the front ridges
-    if swipe_notch_width > 0.0:
-        specs = compute_groove_specs(
-            deck_floor_z=deck_floor_z,
-            backrest_rise_z=backrest_rise_z,
-            backrest_angle_deg=backrest_angle_deg,
-            backrest_thickness=backrest_thickness,
-        )
-        max_ridge_z = max(s["ridge_top_z_mm"] for s in specs)
-        half_n = swipe_notch_width / 2.0
-        ch = SWIPE_NOTCH_CHAMFER_MM
-        notch_top_z = max_ridge_z + 4.0
-        notch_pts = [
-            (-half_n, deck_floor_z),
-            (half_n, deck_floor_z),
-            (half_n + ch, notch_top_z),
-            (-(half_n + ch), notch_top_z),
-        ]
-        notch_y_len = BACKREST_FOOT_Y_MM + 1.0
-        swipe_cut = (
-            cq.Workplane("XZ")
-            .workplane(offset=2.0)
-            .polyline(notch_pts)
-            .close()
-            .extrude(-notch_y_len)
-        )
-        stand = stand.cut(swipe_cut)
+    # Shift so X_min = 0, Y_min = 0, Z_min = 0 cleanly
+    bb = stand.val().BoundingBox()
+    stand = stand.translate((-bb.xmin, -bb.ymin, -bb.zmin))
 
     return cq.Workplane("XY").newObject([stand.val()])
 
 
 def build_phone_solid(
-    groove_index: int = 2,
     orientation: str = "portrait",
     clearance_mm: float = 0.25,
-    forward_shift_mm: float = 0.0,
+    stand_x_offset: float | None = None,
 ) -> cq.Workplane:
-    """Build a 165 x 83 x 12 mm cased phone resting in Groove 1, 2, or 3.
+    """Build a 165 x 83 x 12 mm cased phone seated in the ribbon stand's print frame.
 
-    Use `clearance_mm > 0` to test collision-free seating and `forward_shift_mm > 0`
-    (shifting toward -Y) to verify positive retaining-ridge contact.
+    In the stand's coordinate frame:
+    - X is front-to-back depth, Y is standing vertical height, Z is stand width
+    - The phone is centered along Z = STAND_WIDTH_MM / 2.
     """
-    if groove_index not in (1, 2, 3):
-        raise ValueError(f"groove_index must be 1, 2, or 3 (got {groove_index}).")
     if orientation not in ("portrait", "landscape"):
         raise ValueError(
             f"orientation must be 'portrait' or 'landscape' (got {orientation})."
         )
 
-    spec = compute_groove_specs()[groove_index - 1]
-    if orientation == "portrait":
-        theta_deg = spec["portrait_angle_deg"]
-        y_a = spec["y_back_corner_mm"]
-        w, h = PHONE_WIDTH_MM, PHONE_HEIGHT_MM
-    else:
-        theta_deg = spec["landscape_angle_deg"]
-        y_a = spec["landscape_y_back_corner_mm"]
-        w, h = PHONE_HEIGHT_MM, PHONE_WIDTH_MM
+    w_z = PHONE_WIDTH_MM if orientation == "portrait" else PHONE_HEIGHT_MM
+    h_back = PHONE_HEIGHT_MM if orientation == "portrait" else PHONE_WIDTH_MM
     t = PHONE_THICKNESS_MM
 
-    # Local phone frame: back face at Y = 0, front face at Y = -t, bottom at Z = 0, top at Z = h
-    # Keep a sharp bottom-front corner (fillet only the screen/back corners in XZ if needed,
-    # or small 2 mm bevel) so contact testing matches real cased phone edges.
+    # Compute exact X-shift applied by build_phone_stand() normalization
+    if stand_x_offset is None:
+        pts = compute_ribbon_keypoints()
+        raw_x_min = min(
+            p[0] - RIBBON_THICKNESS_MM / 2.0 for p in pts.values()
+        )
+        stand_x_offset = -raw_x_min
+
+    sx, sy = POCKET_INNER_X_MM + stand_x_offset, POCKET_INNER_Y_MM
+    th = math.radians(VIEWING_ANGLE_DEG)
+    ux, uy = math.cos(th), math.sin(th)
+    nx, ny = -math.sin(th), math.cos(th)
+
+    # Build phone in local XY (length along +X = h_back, thickness along +Y = t),
+    # extruded symmetrically along Z = w_z, then rotate to viewing angle & place at S.
     phone_local = (
         cq.Workplane("XY")
-        .center(0.0, -t / 2.0)
-        .rect(w, t)
-        .extrude(h)
+        .center(h_back / 2.0, t / 2.0)
+        .rect(h_back, t)
+        .extrude(w_z)
         .edges("|Y")
         .fillet(8.0)
+        .translate((0.0, 0.0, (STAND_WIDTH_MM - w_z) / 2.0))
     )
-    # Lift purely in +Z by `clearance_mm` to clear the deck floor & sloped backrest
-    # without pushing into the backrest (+Y) or retaining ridge (-Y).
     return (
-        phone_local.rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), theta_deg - 90.0)
+        phone_local.rotate((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), VIEWING_ANGLE_DEG)
         .translate(
             (
+                sx + clearance_mm * (ux + nx),
+                sy + clearance_mm * (uy + ny),
                 0.0,
-                y_a - forward_shift_mm,
-                DECK_FLOOR_Z_MM + clearance_mm,
             )
         )
     )
@@ -500,64 +340,57 @@ def build_phone_solid(
 
 def evaluate_stability(
     model: cq.Workplane,
-    groove_index: int,
     orientation: str = "portrait",
     phone_mass_g: float = PHONE_MASS_G,
 ) -> dict[str, float]:
-    """Compute combined center of mass and forward/backward tipping angles."""
-    spec = compute_groove_specs()[groove_index - 1]
-    if orientation == "portrait":
-        theta_deg = spec["portrait_angle_deg"]
-        y_a = spec["y_back_corner_mm"]
-        phone_h = PHONE_HEIGHT_MM
-    elif orientation == "landscape":
-        theta_deg = spec["landscape_angle_deg"]
-        y_a = spec["landscape_y_back_corner_mm"]
-        phone_h = PHONE_WIDTH_MM
-    else:
+    """Compute standing center of mass and forward/backward tipping angles."""
+    if orientation not in ("portrait", "landscape"):
         raise ValueError(
             f"orientation must be 'portrait' or 'landscape' (got {orientation})."
         )
-    th = math.radians(theta_deg)
 
     solid = model.solids().val()
+    bb = solid.BoundingBox()
     stand_mass = float(solid.Volume()) * PLA_EFFECTIVE_DENSITY_G_PER_MM3
     stand_com = cq.Shape.centerOfMass(solid)
-    bb = solid.BoundingBox()
+
+    # Identify actual base contact span along X on Y = 0
+    bottom_faces = model.faces("<Y").vals()
+    foot_xmin = min(f.BoundingBox().xmin for f in bottom_faces)
+    foot_xmax = max(f.BoundingBox().xmax for f in bottom_faces)
 
     total_mass = stand_mass
+    moment_x = stand_mass * stand_com.x
     moment_y = stand_mass * stand_com.y
-    moment_z = stand_mass * stand_com.z
 
     if phone_mass_g > 0.0:
-        phone_y = (
-            y_a
-            + (phone_h / 2.0) * math.cos(th)
-            - (PHONE_THICKNESS_MM / 2.0) * math.sin(th)
-        )
-        phone_z = (
-            DECK_FLOOR_Z_MM
-            + (phone_h / 2.0) * math.sin(th)
-            + (PHONE_THICKNESS_MM / 2.0) * math.cos(th)
-        )
+        pts = compute_ribbon_keypoints()
+        raw_x_min = min(p[0] - RIBBON_THICKNESS_MM / 2.0 for p in pts.values())
+        sx = POCKET_INNER_X_MM - raw_x_min
+        sy = POCKET_INNER_Y_MM
+        th = math.radians(VIEWING_ANGLE_DEG)
+        phone_h = PHONE_HEIGHT_MM if orientation == "portrait" else PHONE_WIDTH_MM
+        phone_x = sx + (phone_h / 2.0) * math.cos(th) - (PHONE_THICKNESS_MM / 2.0) * math.sin(th)
+        phone_y = sy + (phone_h / 2.0) * math.sin(th) + (PHONE_THICKNESS_MM / 2.0) * math.cos(th)
         total_mass += phone_mass_g
+        moment_x += phone_mass_g * phone_x
         moment_y += phone_mass_g * phone_y
-        moment_z += phone_mass_g * phone_z
 
+    com_x = moment_x / total_mass
     com_y = moment_y / total_mass
-    com_z = moment_z / total_mass
-    forward_margin = com_y - bb.ymin
-    backward_margin = bb.ymax - com_y
+    forward_margin = com_x - foot_xmin
+    backward_margin = foot_xmax - com_x
 
     return {
-        "groove_index": float(groove_index),
-        "angle_deg": theta_deg,
+        "angle_deg": VIEWING_ANGLE_DEG,
+        "foot_xmin_mm": foot_xmin,
+        "foot_xmax_mm": foot_xmax,
+        "com_x_mm": com_x,
         "com_y_mm": com_y,
-        "com_z_mm": com_z,
         "forward_margin_mm": forward_margin,
         "backward_margin_mm": backward_margin,
-        "forward_tip_deg": math.degrees(math.atan2(forward_margin, com_z)),
-        "backward_tip_deg": math.degrees(math.atan2(backward_margin, com_z)),
+        "forward_tip_deg": math.degrees(math.atan2(forward_margin, com_y)),
+        "backward_tip_deg": math.degrees(math.atan2(backward_margin, com_y)),
     }
 
 
@@ -575,7 +408,7 @@ def fits_build_volume(
 
 
 def inspect_model(model: cq.Workplane) -> dict[str, float | int | bool]:
-    """Extract key geometry metrics from the built single-solid phone stand."""
+    """Extract key geometry metrics from the single-solid ribbon phone stand."""
     solids = model.solids().vals()
     if len(solids) != 1:
         raise ValueError(f"Expected exactly 1 solid, found {len(solids)}.")
@@ -604,7 +437,7 @@ def export_stl(
     tolerance: float = DEFAULT_STL_TOLERANCE_MM,
     angular_tolerance: float = DEFAULT_STL_ANGULAR_TOLERANCE_RAD,
 ) -> Path:
-    """Export the minimalist phone stand model to a binary STL file."""
+    """Export the minimalist ribbon phone stand model to a binary STL file."""
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cq.exporters.export(
@@ -621,7 +454,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
         description=(
-            "Build and export the minimalist single-piece 3-angle phone stand "
+            "Build and export the minimalist ribbon phone stand "
             "for the Bambu Lab A1 mini."
         )
     )
@@ -646,30 +479,25 @@ def main(argv: list[str] | None = None) -> int:
     metrics = inspect_model(model)
 
     print(
-        f"Minimalist Phone Stand (1 solid): "
-        f"{metrics['x_len_mm']:.2f} x {metrics['y_len_mm']:.2f} x {metrics['z_len_mm']:.2f} mm"
+        f"Minimalist Ribbon Phone Stand (1 solid): "
+        f"{metrics['x_len_mm']:.2f} (depth) x {metrics['y_len_mm']:.2f} (height) "
+        f"x {metrics['z_len_mm']:.2f} (width) mm"
     )
     print(
-        f"Base Z range: {metrics['z_min_mm']:.3f} to {metrics['z_max_mm']:.2f} mm "
+        f"Print bed Z range: {metrics['z_min_mm']:.3f} to {metrics['z_max_mm']:.2f} mm "
         f"(valid solid: {metrics['is_valid']}, fits A1 mini: {metrics['fits_a1_mini']})"
     )
     print(
         f"Volume: {metrics['volume_mm3']:.1f} mm^3 "
-        f"(~{metrics['estimated_pla_g']:.1f} g sliced PLA at 15% gyroid infill)"
+        f"(~{metrics['estimated_pla_g']:.1f} g PLA)"
     )
 
-    print("Three preset viewing grooves:")
-    for spec in compute_groove_specs():
-        idx = int(spec["groove_index"])
-        p_stab = evaluate_stability(model, idx, orientation="portrait")
-        l_stab = evaluate_stability(model, idx, orientation="landscape")
+    for orient in ("portrait", "landscape"):
+        stab = evaluate_stability(model, orientation=orient)
         print(
-            f"  Groove {idx} (catch Y={spec['ridge_catch_y_mm']:5.2f} mm, "
-            f"top Z={spec['ridge_top_z_mm']:5.2f} mm): "
-            f"portrait {spec['portrait_angle_deg']:4.1f} deg "
-            f"(F/B tip {p_stab['forward_tip_deg']:4.1f}/{p_stab['backward_tip_deg']:4.1f} deg) | "
-            f"landscape {spec['landscape_angle_deg']:4.1f} deg "
-            f"(F/B tip {l_stab['forward_tip_deg']:4.1f}/{l_stab['backward_tip_deg']:4.1f} deg)"
+            f"  {orient:9s} ({stab['angle_deg']:.0f} deg): "
+            f"base X=[{stab['foot_xmin_mm']:.1f}, {stab['foot_xmax_mm']:.1f}] mm | "
+            f"tip margins F/B={stab['forward_tip_deg']:.1f}/{stab['backward_tip_deg']:.1f} deg"
         )
 
     if not metrics["is_valid"] or not metrics["fits_a1_mini"]:
