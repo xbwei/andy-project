@@ -22,13 +22,12 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 
 ## Standard Workflow for Future 3D Printing Projects
 
-1. **Design & Verify in Python**: Add the new CadQuery script under `3d-printing/examples/<model>/` with automated geometry, dimension, validity, and build-volume tests under `3d-printing/tests/`.
-2. **PR & Codex Review**: Open a feature branch PR and complete Codex review on the Python CAD design before printing.
-3. **Export Temporary STL & Test Print**: Export a temporary local STL to `3d-printing/output/` (gitignored), slice it in Bambu Studio, and verify the physical print safely.
-4. **Publish Final Verified STL**: Once the physical print succeeds:
-   - Commit the exact verified binary `.stl` alongside the Python source under `3d-printing/examples/<model>/`.
-   - Showcase the published `.stl` directly using [`stl-viewer.js`](./stl-viewer.js) with rotation, zoom, and an STL download button.
-   - Document the verified physical print and slicer settings on the model page and in this README.
+1. **Design, Probe & Export STL**: Add the new CadQuery script under `3d-printing/examples/<model>/` with automated geometry, dimension, validity, build-volume, and explicit feature-probe tests (e.g., thread depth/mating, cutouts, clearances) under `3d-printing/tests/`. Export the generated binary `.stl` alongside the Python source under `3d-printing/examples/<model>/` and verify its binary vertex bounds in tests.
+2. **PR & Codex Review (Python + STL)**: Open a feature branch PR and complete Codex review on **both the Python CAD source and the actual generated binary `.stl` mesh** before starting a physical print (keep the page status as Ready to Print until physically verified).
+3. **Slice & Physical Test Print**: Slice the Codex-reviewed `.stl` in Bambu Studio (or export temporary local single-part reprints to `3d-printing/output/`, gitignored) and verify the physical print safely.
+4. **Publish Verified Print Status**: Once the physical print succeeds:
+   - Showcase the verified `.stl` directly using [`stl-viewer.js`](./stl-viewer.js) with rotation, zoom, and an STL download button.
+   - Mark the model `Printed ✓` and document the verified physical print and slicer settings on the model page and in this README.
    - Keep temporary outputs (`3d-printing/output/`), `.3mf`, and `.gcode` files out of Git (`.gitignore` allows `3d-printing/examples/**/*.stl` while ignoring temporary/slicer files).
 
 ## Reusing `stl-viewer.js` on a New Model Page
