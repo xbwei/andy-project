@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LBSocial Core2 Desktop Companion | 3D Printing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../site.css">
+  <style>
+    .model-wrap { max-width: 820px; }
+    .model-card { padding: 24px; }
+    .status-banner {
+      border-radius: 14px;
+      padding: 18px 20px;
+      background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.18), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      margin-bottom: 18px;
+    }
+    .status-banner h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+    .status-banner p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .render-grid {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .render-grid img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: block;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .info-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+    .info-list strong { color: var(--text-main); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap model-wrap">
+    <a class="back-link" href="../../">← Back to 3D Printing</a>
+
+    <header>
+      <h1>LBSocial Core2 Desktop Companion — V1</h1>
+      <p>A two-part, support-free blue-and-white desktop robot enclosure for the M5Stack Core2 for AWS — zero hardware, zero flexible snap-fits, 15° upward tilt, and full access to every port, button, microphone, speaker, and back mount.</p>
+    </header>
+
+    <main>
+      <section class="card model-card" aria-label="Core2 Desktop Companion CAD Preview">
+        <div class="status-banner">
+          <h2>Status: Ready to Print (Awaiting Physical Fit Verification)</h2>
+          <p>Automated CadQuery geometry, interface clearance, assembly path, stability, and non-repairing STL mesh checks pass on all exported STLs. Interactive 3D STL showcase and Printed ✓ badge will be enabled after physical test printing on the Bambu Lab A1 mini.</p>
+        </div>
+
+        <div class="render-grid">
+          <img src="renders/render_hero_3quarter.png" alt="Front-left and front-right 3/4 CAD renders of LBSocial Core2 Desktop Companion V1">
+          <img src="renders/render_front_back.png" alt="Front, open back, and top-rear Port B/C CAD renders">
+          <img src="renders/render_sides_bottom.png" alt="Left side, right side, and low-front open under-chin bay CAD renders">
+          <img src="renders/render_exploded_print.png" alt="Exploded assembly sequence and support-free print bed orientations">
+        </div>
+
+        <div class="actions">
+          <a class="btn" href="README.md">Read Engineering &amp; Print Guide</a>
+          <a class="btn" href="core2_companion.py">View CadQuery Source</a>
+        </div>
+
+        <ul class="info-list">
+          <li><strong>Target Hardware:</strong> M5Stack Core2 for AWS (K010-AWS, 54 × 54 × 23.5 mm nominal / 23.75 mm with back pads)</li>
+          <li><strong>Two Printable Parts:</strong> Blue Rounded Head (<code>66.0 × 66.0 × 26.6 mm</code>, ~14.1 g PLA Basic Blue 10601) + White Body Base (<code>62.0 × 46.0 × 28.05 mm</code>, ~18.1 g PLA Basic Jade White 10100)</li>
+          <li><strong>Assembled Size &amp; Tilt:</strong> <code>66.0 × 47.3 × 86.8 mm</code> · 15° upward screen tilt · ~32.3 g total PLA</li>
+          <li><strong>Assembly Mechanism:</strong> Open-back Core2 slide-in + downhill 15° paired 45° dovetail lock with integrated rear corner backstops (zero screws, zero flexible snaps)</li>
+          <li><strong>Print Profile:</strong> Bambu Lab A1 mini · 0.4 mm nozzle · 0.20 mm layer height · 4 wall loops · 20% Gyroid · <strong>Supports disabled</strong></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p>Creative projects for learning and sharing.</p>
+    </footer>
+  </div>
+</body>
+</html>

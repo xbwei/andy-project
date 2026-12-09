@@ -35,6 +35,7 @@ class ModelCheckProfile:
     expected_extents_mm: tuple[float, float, float]
     extents_tol_mm: float
     check_features: FeatureCheckFn
+    require_all_components_on_bed: bool = True
 
 
 def _loop_extents_xy(loop: np.ndarray) -> tuple[float, float]:
@@ -334,6 +335,129 @@ def _check_phone_stand_plate_features(
             )
 
 
+def _check_core2_blue_head_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify Core2 Companion Blue Head bezel window, open side windows, and rear depth."""
+    bezel_loops = sv.slice_mesh_z_loops(full_mesh, 1.5)
+    if len(bezel_loops) != 2:
+        report.errors.append(
+            f"core2-companion-blue-head front bezel slice at Z=1.5 mm expected 2 loops "
+            f"(outer frame + 51.8 mm window), found {len(bezel_loops)}."
+        )
+    else:
+        spans = sorted(_loop_extents_xy(lp) for lp in bezel_loops)
+        (in_x, in_y), (out_x, out_y) = spans[0], spans[1]
+        if abs(in_x - 51.8) > 0.25 or abs(in_y - 51.8) > 0.25:
+            report.errors.append(
+                f"core2-companion-blue-head bezel window mismatch at Z=1.5 mm: "
+                f"{in_x:.2f} x {in_y:.2f} mm (expected 51.80 x 51.80 +/- 0.25 mm)."
+            )
+        if abs(out_x - 66.0) > 0.30 or abs(out_y - 66.0) > 0.30:
+            report.errors.append(
+                f"core2-companion-blue-head outer frame mismatch at Z=1.5 mm: "
+                f"{out_x:.2f} x {out_y:.2f} mm (expected 66.00 x 66.00 +/- 0.30 mm)."
+            )
+
+    # At Z_print = 10.0 mm (Z_dev = 16.25 mm), left/right side windows & bottom bay are open while
+    # the top forehead wall bridges left-to-right -> 3 loops (1 top arch + 2 bottom corner cheeks)
+    mid_loops = sv.slice_mesh_z_loops(full_mesh, 10.0)
+    if len(mid_loops) != 3:
+        report.errors.append(
+            f"core2-companion-blue-head mid-shell slice at Z=10.0 mm expected 3 loops "
+            f"(top forehead arch + 2 bottom cheeks), found {len(mid_loops)}."
+        )
+
+    # At Z_print = 20.0 mm (Z_dev = 6.25 mm), top-rear Port B/C cutout, left/right windows, and bottom bay
+    # are all open -> 4 isolated corner cheek loops
+    rear_loops = sv.slice_mesh_z_loops(full_mesh, 20.0)
+    if len(rear_loops) != 4:
+        report.errors.append(
+            f"core2-companion-blue-head rear slice at Z=20.0 mm expected 4 corner cheek loops "
+            f"(open sides, top-rear Port B/C cutout, and open bottom bay), found {len(rear_loops)}."
+        )
+
+    if not report.errors:
+        report.feature_notes.append(
+            "core2-companion-blue-head bezel window (51.8 mm), open side/bottom/top-rear cutouts verified"
+        )
+
+
+def _check_core2_white_base_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify Core2 Companion White Base solid desk deck, 41 mm open bay, and rear corner stops."""
+    deck_loops = sv.slice_mesh_z_loops(full_mesh, 4.0)
+    if len(deck_loops) != 1:
+        report.errors.append(
+            f"core2-companion-white-base desk deck slice at Z=4.0 mm expected 1 solid loop, "
+            f"found {len(deck_loops)}."
+        )
+
+    bay_loops = sv.slice_mesh_z_loops(full_mesh, 12.0)
+    if len(bay_loops) != 2:
+        report.errors.append(
+            f"core2-companion-white-base service bay slice at Z=12.0 mm expected 2 shoulder loops "
+            f"(open 41 mm center bay), found {len(bay_loops)}."
+        )
+    else:
+        by_x = sorted(bay_loops, key=lambda lp: float(np.mean(lp[:, 0])))
+        left_inner_x = float(np.max(by_x[0][:, 0]))
+        right_inner_x = float(np.min(by_x[1][:, 0]))
+        bay_gap = right_inner_x - left_inner_x
+        if abs(bay_gap - 41.0) > 0.30:
+            report.errors.append(
+                f"core2-companion-white-base open bay width mismatch at Z=12.0 mm: "
+                f"{bay_gap:.2f} mm (expected 41.00 +/- 0.30 mm)."
+            )
+        else:
+            report.feature_notes.append(
+                f"core2-companion-white-base solid deck + {bay_gap:.2f} mm open under-chin bay verified"
+            )
+
+    stop_loops = sv.slice_mesh_z_loops(full_mesh, 26.5)
+    if len(stop_loops) != 2:
+        report.errors.append(
+            f"core2-companion-white-base rear corner stop slice at Z=26.5 mm expected 2 corner tabs, "
+            f"found {len(stop_loops)}."
+        )
+
+
+def _check_core2_assembly_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify 2-component assembled Core2 Companion pose (White Base on Z=0, Blue Head seated above)."""
+    if len(comps) != 2:
+        return
+    by_zmin = sorted(comps, key=lambda c: float(c.bounds[0][2]))
+    base_comp, head_comp = by_zmin
+    if abs(float(base_comp.bounds[0][2])) > 0.05:
+        report.errors.append(
+            f"core2-companion-assembly base does not rest on Z=0 (z_min={base_comp.bounds[0][2]:.3f} mm)."
+        )
+    if not (15.5 <= float(head_comp.bounds[0][2]) <= 17.5):
+        report.errors.append(
+            f"core2-companion-assembly blue head z_min out of expected range: "
+            f"{head_comp.bounds[0][2]:.2f} mm (expected 15.5..17.5 mm)."
+        )
+    if not (85.5 <= float(head_comp.bounds[1][2]) <= 88.0):
+        report.errors.append(
+            f"core2-companion-assembly overall height mismatch: "
+            f"{head_comp.bounds[1][2]:.2f} mm (expected 85.5..88.0 mm)."
+        )
+    if not report.errors:
+        report.feature_notes.append(
+            f"core2-companion-assembly 2-part pose verified (base z_min={base_comp.bounds[0][2]:.2f} mm, "
+            f"head Z=[{head_comp.bounds[0][2]:.2f}, {head_comp.bounds[1][2]:.2f}] mm)"
+        )
+
+
 PROFILES: dict[str, ModelCheckProfile] = {
     "storage-bin": ModelCheckProfile(
         name="storage-bin",
@@ -384,6 +508,28 @@ PROFILES: dict[str, ModelCheckProfile] = {
         extents_tol_mm=0.25,
         check_features=_check_phone_stand_cradle_features,
     ),
+    "core2-companion-blue-head": ModelCheckProfile(
+        name="core2-companion-blue-head",
+        expected_components=1,
+        expected_extents_mm=(66.00, 66.00, 26.60),
+        extents_tol_mm=0.25,
+        check_features=_check_core2_blue_head_features,
+    ),
+    "core2-companion-white-base": ModelCheckProfile(
+        name="core2-companion-white-base",
+        expected_components=1,
+        expected_extents_mm=(62.00, 46.00, 28.05),
+        extents_tol_mm=0.30,
+        check_features=_check_core2_white_base_features,
+    ),
+    "core2-companion-assembly": ModelCheckProfile(
+        name="core2-companion-assembly",
+        expected_components=2,
+        expected_extents_mm=(66.00, 47.32, 86.82),
+        extents_tol_mm=0.40,
+        check_features=_check_core2_assembly_features,
+        require_all_components_on_bed=False,
+    ),
 }
 
 FILENAME_TO_PROFILE: dict[str, str] = {
@@ -394,6 +540,9 @@ FILENAME_TO_PROFILE: dict[str, str] = {
     "phone_stand_nut.stl": "phone-stand-nut",
     "phone_stand_leg.stl": "phone-stand-leg",
     "phone_stand_cradle.stl": "phone-stand-cradle",
+    "core2_companion_blue_head.stl": "core2-companion-blue-head",
+    "core2_companion_white_base.stl": "core2-companion-white-base",
+    "core2_companion_assembly.stl": "core2-companion-assembly",
 }
 
 
@@ -440,6 +589,7 @@ def validate_stl_with_profile(
         expected_extents_mm=exp_extents,
         extents_tol_mm=profile.extents_tol_mm,
         cad_volume_mm3=cad_volume_mm3,
+        require_all_components_on_bed=profile.require_all_components_on_bed,
     )
     report.profile_name = profile.name
 

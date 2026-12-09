@@ -8,7 +8,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 - [`requirements.txt`](./requirements.txt): Pinned Python dependencies (`cadquery`, `trimesh`, `numpy`, `scipy`) for reproducible local and CI validation.
 - [`stl-viewer.js`](./stl-viewer.js): Simple, reusable zero-dependency 3D STL viewer (WebGL with Canvas 2D fallback) supporting drag rotation, scroll/pinch/button zoom, and reset.
 - [`utils/stl_validation.py`](./utils/stl_validation.py): Shared non-repairing binary STL validator and mesh probe library (integrity, finite vertices, watertightness, manifold edges, winding, degenerate faces, component splitting, dimensions, CAD-to-STL volume match, build-volume/bed checks, Z-slice loops, multi-angle helical thread phase probing, and full SHA-256 / PR head SHA / tested checkout SHA summaries).
-- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`) auto-selected or explicitly invoked via `--profile`.
+- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`, `core2-companion-blue-head`, `core2-companion-white-base`, `core2-companion-assembly`) auto-selected or explicitly invoked via `--profile`.
 - [`examples/storage-bin/`](./examples/storage-bin/):
   - `storage_bin.py`: Parametric CadQuery script for the 140 × 100 × 90 mm open-top storage bin.
   - `storage_bin.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
@@ -22,7 +22,12 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `phone_stand.py`: Parametric CadQuery script for the compact folding thumbscrew phone stand (nested inner cradle, outer folding leg, and 3D-printed M8 × 2.0 mm thumbscrew + knurled nut, ~43 g PLA, support-free on one 132 × 97 × 81 mm A1 mini plate).
   - `phone_stand.stl`: Verified binary STL mesh actually printed and assembled on the Bambu Lab A1 mini.
   - `index.html`: Interactive 3D STL viewer, download link, verified print log, and CadQuery source showcase.
-- [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`).
+- [`examples/core2-companion/`](./examples/core2-companion/):
+  - `core2_companion.py`: Parametric CadQuery script for the LBSocial Core2 Desktop Companion V1 (two-part Blue Rounded Head + White Integrated Body Base for M5Stack Core2 for AWS, ~32 g PLA, support-free, zero hardware, 15° upward tilt).
+  - `core2_companion_blue_head.stl`, `core2_companion_white_base.stl`, `core2_companion_assembly.stl`: Exported binary STL meshes for both printable parts and the assembled 3D pose (Ready to Print — Stage 3).
+  - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle renders generated directly from the exported STLs.
+  - `README.md` & `index.html`: Engineering tolerance & clearance documentation, print guide, and Ready-to-Print portfolio page.
+- [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`, `test_core2_companion.py`).
 
 ## Four-Stage Validation Workflow
 
