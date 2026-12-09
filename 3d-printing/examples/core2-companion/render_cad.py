@@ -16,6 +16,7 @@ import math
 from pathlib import Path
 import sys
 
+import cadquery as cq
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import trimesh
@@ -34,6 +35,11 @@ COLOR_CORE2_ORANGE = np.array([0.95, 0.56, 0.12])  # Core2 for AWS orange top ho
 COLOR_CORE2_BLACK = np.array([0.17, 0.19, 0.22])  # AWS M5GO Bottom2 dark housing
 COLOR_CORE2_GLASS = np.array([0.07, 0.08, 0.11])  # Front capacitive black glass
 COLOR_CORE2_LED = np.array([0.62, 0.88, 1.00])  # Side translucent LED diffuser bars
+COLOR_CORE2_GOLD = np.array([0.88, 0.72, 0.24])  # Brass M3 nut & Pogo pins
+COLOR_CORE2_SILVER = np.array([0.74, 0.76, 0.80])  # Corner hex screws & USB shield
+COLOR_PORT_RED = np.array([0.82, 0.16, 0.16])  # Port A (Red Grove)
+COLOR_PORT_BLUE = np.array([0.14, 0.45, 0.86])  # Port C (Blue Grove)
+COLOR_PORT_DARK = np.array([0.10, 0.11, 0.13])  # Recessed port/grille cavities
 COLOR_FACE_CYAN = np.array([0.42, 0.85, 1.00])  # Cute cyan expression on Core2 screen
 COLOR_TOUCH_RING = np.array([0.36, 0.40, 0.46])  # Subtle A/B/C capacitive circles
 COLOR_USBC = np.array([0.16, 0.17, 0.20])  # USB-C plug & cable reference
@@ -71,69 +77,137 @@ def _blue_head_print_to_device_matrix() -> np.ndarray:
     return rx @ t1
 
 
+def _cq_to_trimesh(wp: cq.Workplane, tol: float = 0.08) -> trimesh.Trimesh:
+    """Tessellate a CadQuery Workplane directly into a trimesh without disk I/O."""
+    verts, tris = wp.val().tessellate(tol)
+    v_arr = np.array([[v.x, v.y, v.z] for v in verts], dtype=np.float64)
+    f_arr = np.array(tris, dtype=np.int64)
+    return trimesh.Trimesh(vertices=v_arr, faces=f_arr, process=False)
+
+
 def _build_core2_visual_meshes(dev_to_world: np.ndarray) -> list[tuple[trimesh.Trimesh, np.ndarray]]:
-    """Build multi-color visual representation of M5Stack Core2 for AWS in world pose."""
+    """Build a 100% deterministic procedural M5Stack Core2 for AWS hardware reference mesh.
+
+    Constructed exclusively from the official K010-AWS mechanical coordinates (no
+    machine-local cache or external files) so renders are identically reproducible on
+    any fresh checkout.
+    """
     meshes: list[tuple[trimesh.Trimesh, np.ndarray]] = []
 
-    official_candidates = list(Path.home().glob(".gemini/antigravity/brain/*/scratch/Core2_For_AWS.stl"))
-    if official_candidates:
-        raw = trimesh.load(str(official_candidates[0]))
-        comps = raw.split(only_watertight=False)
-        asm = [c for c in comps if c.bounds[0][0] > -40.0]
-        combined = trimesh.util.concatenate(asm)
-        bmin, bmax = combined.bounds
-        cxy = 0.5 * (bmin[:2] + bmax[:2])
-        z0 = bmin[2]
-        for c in asm:
-            cm = c.copy()
-            cm.apply_translation([-cxy[0], -cxy[1], -z0])
-            z_mid = 0.5 * (cm.bounds[0][2] + cm.bounds[1][2])
-            if cm.extents[0] < 10.0:
-                color = COLOR_CORE2_LED
-            elif z_mid > 12.0:
-                color = COLOR_CORE2_ORANGE
-            else:
-                color = COLOR_CORE2_BLACK
-            cm.apply_transform(dev_to_world)
-            meshes.append((cm, color))
-    else:
-        orange = trimesh.creation.box(extents=[54.0, 54.0, 15.5])
-        orange.apply_translation([0.0, 0.0, 15.75])
-        orange.apply_transform(dev_to_world)
-        black = trimesh.creation.box(extents=[54.0, 54.0, 8.0])
-        black.apply_translation([0.0, 0.0, 4.0])
-        black.apply_transform(dev_to_world)
-        meshes.append((orange, COLOR_CORE2_ORANGE))
-        meshes.append((black, COLOR_CORE2_BLACK))
+    def add_mesh(m: trimesh.Trimesh, color: np.ndarray) -> None:
+        mc = m.copy()
+        mc.apply_transform(dev_to_world)
+        meshes.append((mc, color))
 
-    # Front black capacitive glass panel seated flush at Z_dev = 23.45
-    glass = trimesh.creation.box(extents=[50.8, 50.8, 0.35])
-    glass.apply_translation([0.0, 0.0, 23.32])
-    glass.apply_transform(dev_to_world)
-    meshes.append((glass, COLOR_CORE2_GLASS))
+    def add_box(
+        x0: float,
+        x1: float,
+        y0: float,
+        y1: float,
+        z0: float,
+        z1: float,
+        color: np.ndarray,
+    ) -> None:
+        b = trimesh.creation.box(extents=[x1 - x0, y1 - y0, z1 - z0])
+        b.apply_translation([0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)])
+        add_mesh(b, color)
+
+    # 1. Orange Core2 top shell (Z_dev = 8.0 .. 23.5 mm, R = 5.0 mm, R1 front fillet)
+    orange_wp = cc._rounded_rect_xy(
+        cc.CORE2_WIDTH_MM, cc.CORE2_HEIGHT_MM, cc.CORE2_CORNER_RADIUS_MM, 8.0, 15.5
+    ).edges(">Z").fillet(cc.CORE2_FRONT_FILLET_MM)
+    add_mesh(_cq_to_trimesh(orange_wp), COLOR_CORE2_ORANGE)
+
+    # 2. Dark gray/black AWS M5GO Bottom2 housing (Z_dev = 0.0 .. 8.0 mm, R = 5.0 mm)
+    bottom_wp = cc._rounded_rect_xy(
+        cc.CORE2_WIDTH_MM, cc.CORE2_HEIGHT_MM, cc.CORE2_CORNER_RADIUS_MM, 0.0, 8.0
+    ).edges("<Z").chamfer(0.8)
+    add_mesh(_cq_to_trimesh(bottom_wp), COLOR_CORE2_BLACK)
+
+    # 3. Left & Right translucent RGB LED diffuser bars (Y = -19.73 .. +19.73, Z = 3.55 .. 8.0)
+    add_box(-27.08, -26.4, -19.73, 19.73, 3.55, 8.0, COLOR_CORE2_LED)
+    add_box(26.4, 27.08, -19.73, 19.73, 3.55, 8.0, COLOR_CORE2_LED)
+
+    # 4. Left side (-X = -27.0): Port A (Red Grove), USB-C, Power button
+    add_box(-27.12, -26.6, -19.1, -8.9, 11.8, 17.0, COLOR_PORT_RED)
+    add_box(-27.12, -26.6, -4.5, 4.5, 13.7, 17.0, COLOR_PORT_DARK)
+    add_box(-27.12, -26.6, 9.4, 16.6, 10.4, 20.0, COLOR_PORT_DARK)
+    add_box(-27.20, -26.8, 10.2, 15.8, 11.4, 17.2, COLOR_CORE2_ORANGE)
+
+    # 5. Right side (+X = +27.0): 22-hole speaker grille
+    for row_z, xs in (
+        (13.5, np.linspace(-7.1, 16.9, 9)),
+        (15.5, np.linspace(-5.6, 15.4, 8)),
+        (17.5, np.linspace(-7.1, 16.9, 9)),
+    ):
+        for sy in xs:
+            add_box(26.8, 27.12, float(sy) - 0.45, float(sy) + 0.45, row_z - 0.45, row_z + 0.45, COLOR_PORT_DARK)
+
+    # 6. Top side (+Y = +27.0): Port B (Black Grove) and Port C (Blue Grove)
+    add_box(-14.1, -3.9, 26.6, 27.12, 1.5, 6.5, COLOR_PORT_DARK)
+    add_box(3.9, 14.1, 26.6, 27.12, 1.5, 6.5, COLOR_PORT_BLUE)
+
+    # 7. Bottom side (-Y = -27.0): microSD slot, PDM Microphone slots, Reset button
+    add_box(-12.9, -0.3, -27.12, -26.6, 14.8, 16.4, COLOR_PORT_DARK)
+    add_box(5.0, 6.0, -27.12, -26.6, 10.0, 13.0, COLOR_PORT_DARK)
+    add_box(7.0, 8.0, -27.12, -26.6, 10.0, 13.0, COLOR_PORT_DARK)
+    add_box(6.2, 7.2, -27.12, -26.6, 15.7, 16.7, COLOR_PORT_DARK)
+    add_box(10.9, 18.9, -27.12, -26.6, 12.9, 19.5, COLOR_PORT_DARK)
+
+    # 8. Back face (Z_dev = 0.0): 2x2 LEGO studs, 6 Technic holes, M3 brass nut, 4 Pogo pins, 4 corner screws
+    add_box(-10.5, 10.5, -10.5, 10.5, -0.08, 0.2, COLOR_PORT_DARK)
+    for lx in (-4.0, 4.0):
+        for ly in (-4.0, 4.0):
+            stud = trimesh.creation.cylinder(radius=2.4, height=0.35, sections=20)
+            stud.apply_translation([lx, ly, -0.15])
+            add_mesh(stud, COLOR_CORE2_BLACK)
+    for tx in (-16.0, 16.0):
+        for ty in (-8.0, 0.0, 8.0):
+            hole = trimesh.creation.cylinder(radius=2.45, height=0.25, sections=20)
+            hole.apply_translation([tx, ty, -0.06])
+            add_mesh(hole, COLOR_PORT_DARK)
+    nut = trimesh.creation.cylinder(radius=2.6, height=0.25, sections=20)
+    nut.apply_translation([0.0, 22.5, -0.08])
+    add_mesh(nut, COLOR_CORE2_GOLD)
+    for px in (-3.8, -1.3, 1.3, 3.8):
+        pin = trimesh.creation.cylinder(radius=0.85, height=0.28, sections=14)
+        pin.apply_translation([px, -20.5, -0.08])
+        add_mesh(pin, COLOR_CORE2_GOLD)
+    for sx in (-22.0, 22.0):
+        for sy in (-22.0, 22.0):
+            screw = trimesh.creation.cylinder(radius=1.9, height=0.22, sections=16)
+            screw.apply_translation([sx, sy, -0.06])
+            add_mesh(screw, COLOR_CORE2_SILVER)
+
+    # 9. Front black capacitive glass panel (51.02 x 51.02 mm, R = 3.5 mm)
+    glass_wp = cc._rounded_rect_xy(
+        cc.CORE2_GLASS_SIZE_MM,
+        cc.CORE2_GLASS_SIZE_MM,
+        cc.CORE2_GLASS_CORNER_RADIUS_MM,
+        23.20,
+        0.35,
+    )
+    add_mesh(_cq_to_trimesh(glass_wp), COLOR_CORE2_GLASS)
 
     # Minimalist cyan eyes + smile + 3 touch button circles for realistic front reference
     for ex in (-9.2, 9.2):
         eye = trimesh.creation.cylinder(radius=2.9, height=0.14, sections=24)
         eye.apply_scale([1.0, 1.5, 1.0])
-        eye.apply_translation([ex, 5.8, 23.54])
-        eye.apply_transform(dev_to_world)
-        meshes.append((eye, COLOR_FACE_CYAN))
+        eye.apply_translation([ex, 5.8, 23.62])
+        add_mesh(eye, COLOR_FACE_CYAN)
 
     for a_deg in np.linspace(-52, 52, 13):
         rad = math.radians(a_deg)
         sx = 6.8 * math.sin(rad)
         sy = -1.5 - 3.6 * math.cos(rad)
         dot = trimesh.creation.cylinder(radius=1.15, height=0.14, sections=16)
-        dot.apply_translation([sx, sy, 23.54])
-        dot.apply_transform(dev_to_world)
-        meshes.append((dot, COLOR_FACE_CYAN))
+        dot.apply_translation([sx, sy, 23.62])
+        add_mesh(dot, COLOR_FACE_CYAN)
 
     for bx in (-14.5, 0.0, 14.5):
         btn = trimesh.creation.cylinder(radius=2.0, height=0.12, sections=20)
-        btn.apply_translation([bx, -19.2, 23.53])
-        btn.apply_transform(dev_to_world)
-        meshes.append((btn, COLOR_TOUCH_RING))
+        btn.apply_translation([bx, -19.2, 23.60])
+        add_mesh(btn, COLOR_TOUCH_RING)
 
     return meshes
 
