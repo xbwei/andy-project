@@ -453,7 +453,7 @@ def render_all() -> list[Path]:
                 "Front-Right 3/4 (Speaker & RGB LED Window)",
             ),
         ],
-        "LBSocial Core2 Desktop Companion (V2 Form) — Actual Exported STL Renders",
+        "LBSocial Core2 Desktop Companion (V3 Concept-Faithful Form) — Actual Exported STL Renders",
         RENDERS_DIR / "render_hero_3quarter.png",
     )
     saved.append(p1)
@@ -471,7 +471,7 @@ def render_all() -> list[Path]:
                     target=(0.0, -2.0, 44.0),
                     cam_dist=310.0,
                 ),
-                "Front View (Screen, A/B/C & Open Bay)",
+                "Front View (Clean Unbroken White Body & Blue Helmet)",
             ),
             (
                 _rasterize_scene(
@@ -528,19 +528,19 @@ def render_all() -> list[Path]:
                     target=(0.0, -2.0, 44.0),
                     cam_dist=310.0,
                 ),
-                "Right Side (15 deg Tilt, Speaker & LED Bar)",
+                "Right Side (13 deg Tilt, Speaker & LED Bar)",
             ),
             (
                 _rasterize_scene(
                     assembled,
                     width=560,
                     height=540,
-                    cam_azim_deg=-90,
-                    cam_elev_deg=-10,
-                    target=(0.0, -4.0, 38.0),
-                    cam_dist=290.0,
+                    cam_azim_deg=-130,
+                    cam_elev_deg=-42,
+                    target=(0.0, -4.0, 20.0),
+                    cam_dist=285.0,
                 ),
-                "Low Front View (41 mm Open Bay: microSD/Mic/Reset)",
+                "Underside View (Open Bottom Cavity: microSD / Mic / Reset)",
             ),
         ],
         "Side Interface Windows & Under-Chin Access (microSD, Microphone, Reset)",

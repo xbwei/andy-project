@@ -1,37 +1,32 @@
-"""LBSocial Core2 Desktop Companion (CadQuery parametric CAD), V2 product form.
+"""LBSocial Core2 Desktop Companion (CadQuery parametric CAD), V3 concept-faithful form.
 
-A simple, cute, functional, support-free two-part 3D-printable desktop enclosure
-for the M5Stack Core2 for AWS (K010-AWS), designed for the Bambu Lab A1 mini in
-two rigid PLA colors with zero extra hardware and zero flexible snap-fits.
+A simple, cute, functional two-part 3D-printable desktop enclosure for the
+M5Stack Core2 for AWS (K010-AWS), designed for the Bambu Lab A1 mini in two
+rigid PLA colors with zero extra hardware and zero flexible snap-fits.
 
-V2 product-form revision (PR #19 Product Design & Simplicity Review):
-- Head silhouette: a 68 x 68 mm robot helmet with large R18 top corners, compact
-  R8 jaw corners, a soft rounded front edge (R6 arc ending in a 45 deg print-safe
-  bevel), and a rounded rear edge, replacing the 66 mm square R7 bezel.
-- Side profile: the side openings are enclosed rounded windows (R5 rear / R6.5
-  front corners) with a continuous rear rail, so the head reads as a single
-  helmet instead of separate upper and lower corner brackets.
-- Body: a fuller, rear-closed white body with a gentle flared foot. The visible
-  body is ~51-54 mm wide under a 68 mm head, while the 62 x 46 mm desk footprint
-  (and therefore stability) is unchanged. The under-chin service area is a
-  front-open rounded pocket instead of a see-through arch.
-
-Unchanged, previously validated functional baseline:
-- Core2 pocket (0.30 mm per side), 51.80 mm zero-pressure front bezel window,
-  0.25 / 0.10 mm depth clearances, open rear for Core2 slide-in.
-- Paired 45 deg sliding dovetail (0.20 mm flank clearance), rear end-stop,
-  Core2 corner backstop tabs, 15 deg upward screen tilt, and all interface
-  keep-outs (USB-C plug, Port A/B/C, Power, Reset, microSD pull-out, microphone,
-  speaker, LED bars, LEGO/Technic/M3/Pogo rear features).
-
-Official M5Stack Core2 for AWS (K010-AWS) mechanical reference:
-- Nominal body: 54.0 x 54.0 x 23.5 mm (23.75 mm including 0.25 mm back pads),
-  R = 5.0 mm outer XY corners, R = 1.0 mm front perimeter fillet, 51.02 x 51.02 mm
-  front glass (R = 3.5 mm).
+V3 product-form alignment with reference concept:
+- Blue Rounded Helmet (`core2_companion_blue_head.stl`, Bambu PLA Basic Blue 10601):
+  Symmetric 68 x 68 mm pillowy squircle (R12.5 on all four corners) with a deep
+  R7.0 front pillow rounding (terminating cleanly in a 45 deg print-bed bevel) and
+  R3.5 rear pillow rounding. The front bezel frames the black glass flush (0.35 mm
+  air gap in front of the glass perimeter so zero pressure touches the glass while
+  hiding the orange front rim). Enclosed pill side windows (R6.5 front corners +
+  45 deg print-safe rear corner chamfers) keep the side profile cohesive.
+- White Complete Body (`core2_companion_white_base.stl`, Bambu PLA Basic Jade White 10100):
+  100% solid, unbroken, softly tapered white trapezoid front & sides (48 mm neck
+  flaring smoothly to 58 x 43 mm desk footprint, ~20 mm body height) matching the
+  concept silhouette with zero front cutout. Discreet access to all bottom-edge
+  Core2 interfaces is preserved via:
+  1) A 3.5 mm shadow-line acoustic throat tucked invisibly beneath the overhanging
+     blue chin (direct forward sound path to the PDM microphone).
+  2) A spacious open underside cavity + discreet rear service arch (100% hidden
+     from front, 3/4, and side views) providing full 15 mm microSD pull-out and
+     Reset button fingertip access.
+  3) Low-profile integrated rear collar stops (3.5 mm tall below Pogo pins & corner
+     screws) that lock Core2 against screen taps without protruding rear tabs.
 
 Target printer: Bambu Lab A1 mini (180 x 180 x 180 mm build volume)
 Nozzle: 0.4 mm | Materials: PLA Basic Blue (10601) & Jade White (10100)
-Supports: None required | Hardware: None required
 """
 
 from __future__ import annotations
@@ -45,10 +40,6 @@ import cadquery as cq
 
 # ---------------------------------------------------------------------------
 # Official M5Stack Core2 for AWS (K010-AWS) reference geometry (mm / g)
-# Device frame:
-#   +X = Right (Speaker / Right LED bar)   -X = Left (Port A / USB-C / Power / Left LED)
-#   +Y = Top (Port B / Port C)             -Y = Bottom (microSD / Mic / Reset)
-#   +Z = Front glass (+23.5 mm)             0 = Back housing (-0.25 mm pads)
 # ---------------------------------------------------------------------------
 CORE2_WIDTH_MM = 54.0
 CORE2_HEIGHT_MM = 54.0
@@ -61,131 +52,118 @@ CORE2_GLASS_SIZE_MM = 51.02
 CORE2_GLASS_CORNER_RADIUS_MM = 3.5
 CORE2_MASS_G = 70.0
 
-# Slicer-style PLA mass estimate: solid perimeter shell + sparse infill core
 PLA_DENSITY_G_PER_MM3 = 0.00124
-SHELL_THICKNESS_MM = 1.4  # ~4 walls (1.6 mm) / top-bottom skins averaged
+SHELL_THICKNESS_MM = 1.4
 INFILL_FRACTION = 0.20
 
-# Bambu Lab A1 mini build volume (millimeters)
 A1_MINI_BUILD_VOLUME_MM = (180.0, 180.0, 180.0)
 
 # ---------------------------------------------------------------------------
-# Design & Assembly Tolerance Parameters (millimeters / degrees)
+# Design & Tolerance Parameters (V3 concept-faithful form)
 # ---------------------------------------------------------------------------
-TILT_ANGLE_DEG = 15.0  # Upward screen viewing tilt from vertical
+TILT_ANGLE_DEG = 13.0  # Clean ergonomic desktop tilt matching concept posture
 
-# Core2 seating clearances inside Blue Head (rigid PLA slip fit, zero flex) - unchanged from V1
-CORE2_XY_CLEARANCE_MM = 0.30  # Per side -> 54.60 x 54.60 mm inner pocket
-CORE2_FRONT_CLEARANCE_MM = 0.25  # Inner front stop sits at Z_dev = +23.75 mm
-CORE2_REAR_CLEARANCE_MM = 0.35  # Blue Head rear plane at Z_dev = -0.35 mm (clears 0.25 mm pads)
+# Core2 seating pocket inside Blue Helmet (rigid PLA slip fit, zero flex)
+CORE2_XY_CLEARANCE_MM = 0.30  # 54.60 x 54.60 mm inner pocket
+CORE2_FRONT_CLEARANCE_MM = 0.25  # Inner orange-rim stop at Z_dev = +23.75 mm
+CORE2_REAR_CLEARANCE_MM = 0.35  # Blue Helmet rear plane at Z_dev = -0.35 mm
 
 HEAD_POCKET_SIZE_MM = CORE2_WIDTH_MM + 2.0 * CORE2_XY_CLEARANCE_MM  # 54.60 mm
 HEAD_POCKET_HALF_MM = HEAD_POCKET_SIZE_MM / 2.0  # 27.30 mm
 HEAD_POCKET_CORNER_RADIUS_MM = CORE2_CORNER_RADIUS_MM + CORE2_XY_CLEARANCE_MM  # 5.30 mm
 
-# Part 1 - Blue Helmet Head outer form (device frame). V2 helmet silhouette.
-HEAD_SEAT_Y_MM = 33.0  # Bottom seating plane at Y_dev = -33.0 mm (dovetail datum, unchanged)
-HEAD_HALF_X_MM = 34.0  # 68.0 mm wide helmet (6.7 mm side walls)
-HEAD_TOP_Y_MM = 35.0  # 7.7 mm forehead; total head height 68.0 mm
-HEAD_TOP_CORNER_RADIUS_MM = 18.0  # Large rounded helmet dome corners
-HEAD_BOTTOM_CORNER_RADIUS_MM = 8.0  # Compact jaw corners that keep the dovetail walls solid
-HEAD_FRONT_ROUND_RADIUS_MM = 6.0  # Soft rounded front edge
-HEAD_FRONT_INSET_MM = 2.0  # Front-face inset; the arc ends in a 45 deg print-safe bevel
-HEAD_REAR_ROUND_RADIUS_MM = 2.0  # Rounded rear edge (top of print, no overhang)
-HEAD_WIDTH_MM = 2.0 * HEAD_HALF_X_MM
-HEAD_HEIGHT_MM = HEAD_TOP_Y_MM + HEAD_SEAT_Y_MM
-HEAD_WALL_THICKNESS_MM = HEAD_HALF_X_MM - HEAD_POCKET_HALF_MM  # 6.70 mm side wall
+# Part 1 - Blue Rounded Helmet (symmetric pillowy squircle, 68 x 68 x 26.8 mm)
+HEAD_HALF_SIZE_MM = 34.0  # 68.0 x 68.0 mm symmetric helmet
+HEAD_SEAT_Y_MM = 33.1  # White body neck seats 0.9 mm tucked into helmet bottom curve
+HEAD_OUTER_CORNER_RADIUS_MM = 12.5  # Symmetric generous pillowy corners (all 4 corners)
+HEAD_FRONT_ROUND_RADIUS_MM = 7.0  # Deep plush front edge rounding
+HEAD_FRONT_INSET_MM = 2.6  # Front face inset; tangent to 45 deg bed-contact bevel
+HEAD_REAR_ROUND_RADIUS_MM = 3.2  # Soft rounded back rim (top of print, 0 deg overhang)
 
-HEAD_FRONT_BEZEL_THICKNESS_MM = 2.50
+HEAD_FRONT_BEZEL_THICKNESS_MM = 2.70  # +23.75 .. +26.45 mm
 HEAD_Z_FRONT_STOP_MM = CORE2_BODY_DEPTH_MM + CORE2_FRONT_CLEARANCE_MM  # +23.75 mm
-HEAD_Z_FRONT_MM = HEAD_Z_FRONT_STOP_MM + HEAD_FRONT_BEZEL_THICKNESS_MM  # +26.25 mm
+HEAD_Z_FRONT_MM = HEAD_Z_FRONT_STOP_MM + HEAD_FRONT_BEZEL_THICKNESS_MM  # +26.45 mm
 HEAD_Z_REAR_MM = -CORE2_REAR_CLEARANCE_MM  # -0.35 mm
-HEAD_TOTAL_DEPTH_MM = HEAD_Z_FRONT_MM - HEAD_Z_REAR_MM  # 26.60 mm
+HEAD_TOTAL_DEPTH_MM = HEAD_Z_FRONT_MM - HEAD_Z_REAR_MM  # 26.80 mm
 
-# Front bezel window: 51.80 x 51.80 mm, R3.3 clears the R3.5 51.02 mm glass at worst-case shift
-BEZEL_WINDOW_SIZE_MM = 51.80
-BEZEL_WINDOW_CORNER_RADIUS_MM = 3.30
-BEZEL_FRONT_CHAMFER_MM = 0.60  # 45 deg touch comfort bevel on front window edge
+# Stepped non-contacting front bezel:
+# - Inner relief (Z_dev = 23.75 .. 24.15, 0.40 mm air gap in front of glass) stays at 51.80 mm
+#   so the 51.02 mm glass NEVER contacts plastic even at +/-0.30 mm worst-case shift.
+# - Outer visual bezel lip (Z_dev = 24.15 .. 26.45) narrows gently to 50.80 mm (R3.5) with a
+#   soft 45 deg front bevel, cleanly hiding Core2's orange front rim while keeping 100% of the
+#   LCD display (~42x34 mm) and A/B/C touch circles (~Y=-19) wide open and untouched.
+BEZEL_RELIEF_SIZE_MM = 51.80
+BEZEL_RELIEF_CORNER_RADIUS_MM = 3.30
+BEZEL_RELIEF_DEPTH_MM = 0.40  # Z_dev = 23.75 .. 24.15 mm (0.65 mm clear of glass at Z=23.50!)
+BEZEL_WINDOW_SIZE_MM = 50.80
+BEZEL_WINDOW_CORNER_RADIUS_MM = 3.50
+BEZEL_FRONT_CHAMFER_MM = 0.70
 
-# V2 enclosed side windows (Port A, USB-C, Power, Speaker, RGB LED bars). Rounded front
-# corners (R6.5, zero overhang when printed face-down) + 45 deg rear corner chamfers leading
-# cleanly into a straight horizontal bridge so no curved 50-88 deg overhangs sag during printing.
+# Enclosed pill side windows (Port A, USB-C, Power, Speaker, RGB LED bars)
 SIDE_WINDOW_Y_HALF_MM = 23.3  # 46.6 mm long
-SIDE_WINDOW_Z_REAR_MM = 2.80  # Rear rail Z_dev = -0.35 .. 2.80 (3.15 mm deep)
-SIDE_WINDOW_Z_FRONT_MM = 21.50  # Leaves the 4.75 mm front cheek band
-SIDE_WINDOW_REAR_CHAMFER_MM = 3.5  # 45 deg print-safe chamfer at rear (top-of-print) corners
+SIDE_WINDOW_Z_REAR_MM = 2.80  # Continuous 3.15 mm rear rail (-0.35 .. +2.80 mm)
+SIDE_WINDOW_Z_FRONT_MM = 21.50
+SIDE_WINDOW_REAR_CHAMFER_MM = 3.5  # 45 deg print-safe chamfer -> straight horizontal bridge
 SIDE_WINDOW_FRONT_RADIUS_MM = 6.5
-SIDE_WINDOW_EDGE_CHAMFER_MM = 0.8  # 45 deg softened outer window edge
+SIDE_WINDOW_EDGE_CHAMFER_MM = 0.8
 
-# Top-rear cutout for Port B & Port C (open to rear), now with rounded front corners
+# Top-rear Port B & Port C cutout (open to rear, rounded front corners, hidden from front)
 TOP_CUTOUT_X_HALF_MM = 18.5
 TOP_CUTOUT_Z_FRONT_MM = 11.00
 TOP_CUTOUT_FRONT_RADIUS_MM = 4.0
 
-# Bottom service bay cutout through the head jaw (microSD, Mic, Reset) - unchanged
-BOTTOM_BAY_X_HALF_MM = 20.5
+# Bottom service bay through Blue Helmet jaw (microSD, Microphone, Reset)
+BOTTOM_BAY_X_HALF_MM = 19.8  # 39.6 mm wide (clears microSD -12.9..0, Mic +5..+8, Reset +10.9..+18.9)
 BOTTOM_CUTOUT_Z_FRONT_MM = 21.50
 
-# Sliding 45-degree paired dovetail joint (unchanged from V1)
+# Paired 45-degree sliding dovetail (tucked completely inside the 48 mm white neck)
 DOVETAIL_FLANK_CLEARANCE_MM = 0.20
 DOVETAIL_HORIZ_CLEARANCE_MM = round(DOVETAIL_FLANK_CLEARANCE_MM * math.sqrt(2.0), 2)  # 0.28 mm
 DOVETAIL_TOP_CLEARANCE_MM = 0.25
 
-RAIL_INNER_X_MM = BOTTOM_BAY_X_HALF_MM  # 20.50 mm
-RAIL_NECK_OUTER_X_MM = 25.40  # 50.80 mm neck width
-RAIL_FLARE_MM = 2.00
-RAIL_TOP_OUTER_X_MM = RAIL_NECK_OUTER_X_MM + RAIL_FLARE_MM  # 27.40 mm
-RAIL_VERTICAL_CAP_MM = 0.60
-RAIL_HEIGHT_MM = RAIL_FLARE_MM + RAIL_VERTICAL_CAP_MM  # 2.60 mm
+RAIL_INNER_X_MM = BOTTOM_BAY_X_HALF_MM  # 19.80 mm
+RAIL_NECK_OUTER_X_MM = 23.80  # 4.00 mm thick rails -> 47.60 mm cute compact neck width!
+RAIL_FLARE_MM = 2.00  # 45 deg outward flare -> 25.80 mm rail top (4.0 mm total lock)
+RAIL_TOP_OUTER_X_MM = RAIL_NECK_OUTER_X_MM + RAIL_FLARE_MM  # 25.80 mm
+RAIL_VERTICAL_CAP_MM = 0.50
+RAIL_HEIGHT_MM = RAIL_FLARE_MM + RAIL_VERTICAL_CAP_MM  # 2.50 mm tall
 RAIL_Z_START_MM = HEAD_Z_REAR_MM  # -0.35 mm
-RAIL_Z_END_MM = 19.00  # Strictly inside BASE_NECK_Z_FRONT_MM - R2.0 = 19.20 mm (zero tip overhang)
+RAIL_Z_END_MM = 18.80  # Strictly inside neck front corner tangent
 RAIL_FRONT_LEAD_IN_MM = 0.50
 
-GROOVE_NECK_OUTER_X_MM = RAIL_NECK_OUTER_X_MM + DOVETAIL_HORIZ_CLEARANCE_MM  # 25.68 mm
-GROOVE_TOP_OUTER_X_MM = RAIL_TOP_OUTER_X_MM + DOVETAIL_HORIZ_CLEARANCE_MM  # 27.68 mm
-GROOVE_HEIGHT_MM = RAIL_HEIGHT_MM + DOVETAIL_TOP_CLEARANCE_MM  # 2.85 mm
+GROOVE_NECK_OUTER_X_MM = RAIL_NECK_OUTER_X_MM + DOVETAIL_HORIZ_CLEARANCE_MM  # 24.08 mm
+GROOVE_TOP_OUTER_X_MM = RAIL_TOP_OUTER_X_MM + DOVETAIL_HORIZ_CLEARANCE_MM  # 26.08 mm
+GROOVE_HEIGHT_MM = RAIL_HEIGHT_MM + DOVETAIL_TOP_CLEARANCE_MM  # 2.75 mm
 
-# Integrated rear end-stop & Core2 corner backstop tabs on White Base (unchanged)
+# Low-profile integrated rear collar stop on White Body (replaces tall protruding back claws!)
 REAR_STOP_AXIAL_CLEARANCE_MM = 0.15
 REAR_STOP_FRONT_Z_MM = HEAD_Z_REAR_MM - REAR_STOP_AXIAL_CLEARANCE_MM  # -0.50 mm
-REAR_STOP_THICKNESS_MM = 3.20
-REAR_STOP_BACK_Z_MM = REAR_STOP_FRONT_Z_MM - REAR_STOP_THICKNESS_MM  # -3.70 mm
-CORE2_BACKSTOP_INNER_X_MM = 23.50
-CORE2_BACKSTOP_TOP_Y_MM = -21.00
+REAR_STOP_THICKNESS_MM = 3.00  # -3.50 .. -0.50 mm
+REAR_STOP_BACK_Z_MM = REAR_STOP_FRONT_Z_MM - REAR_STOP_THICKNESS_MM  # -3.50 mm
+CORE2_BACKSTOP_INNER_X_MM = 17.50  # Clears Pogo pins (-8..+8) and rear service arch!
+CORE2_BACKSTOP_TOP_Y_MM = -23.80  # Low 3.5 mm collar lip below all screws (-22.0) & Pogo pins (-20.5)
 
-# Part 2 - White Body (world / print frame, desk = Z = 0)
-BASE_REAR_SEAT_Z_MM = 16.50  # World Z of Blue Head bottom-rear seat point (-33.0, -0.35)
-BASE_DESK_WIDTH_MM = 62.0  # Desk footprint unchanged from V1 (stability preserved)
-BASE_DESK_Y_FRONT_MM = -24.0
-BASE_DESK_Y_REAR_MM = 22.0
-BASE_DESK_DEPTH_MM = BASE_DESK_Y_REAR_MM - BASE_DESK_Y_FRONT_MM  # 46.0 mm
-BASE_DESK_Y_CENTER_MM = 0.5 * (BASE_DESK_Y_FRONT_MM + BASE_DESK_Y_REAR_MM)
-BASE_DESK_CORNER_RADIUS_MM = 7.5
+# Part 2 - White Complete Trapezoid Body (world / print frame, desk on Z = 0)
+BASE_REAR_SEAT_Z_MM = 17.50  # Clean ~21 mm visible white body height matching concept (~1/3 head)
+BASE_DESK_WIDTH_MM = 58.0  # Smooth gentle taper: 47.6 mm neck -> 58.0 mm desk (10 mm narrower than 68 mm head!)
+BASE_DESK_Y_FRONT_MM = -25.8  # Flush under overhanging blue chin (-25.9 mm) -> >22 deg fwd stability + full Reset room
+BASE_DESK_Y_REAR_MM = 18.5  # Compact 44.3 mm depth matching concept side proportion
+BASE_DESK_DEPTH_MM = BASE_DESK_Y_REAR_MM - BASE_DESK_Y_FRONT_MM  # 44.3 mm
+BASE_DESK_CORNER_RADIUS_MM = 7.0
 BASE_BOTTOM_CHAMFER_MM = 0.80
 
-# V2 body sections above the foot: (world Z, X half-width, Y front, Y rear, corner radius).
-# The flared foot narrows quickly so the visible body is ~51-54 mm wide, and the rear
-# curves up as a rounded back instead of a straight ramp.
-BASE_BODY_SECTIONS: tuple[tuple[float, float, float, float, float], ...] = (
-    (2.5, 29.4, -23.6, 21.0, 7.5),
-    (5.0, 27.8, -23.1, 19.2, 7.5),
-    (8.5, 26.9, -22.6, 16.2, 7.5),
-    (12.0, 26.3, -22.2, 12.0, 7.0),
-    (14.8, 25.9, -21.8, 7.6, 6.0),
-)
-
-BASE_NECK_HALF_WIDTH_MM = RAIL_NECK_OUTER_X_MM  # 25.40 mm -> 50.80 mm neck, flush under head jaw
-BASE_NECK_Z_FRONT_MM = 21.20
-BASE_NECK_Z_REAR_MM = REAR_STOP_BACK_Z_MM  # -3.70 mm
+BASE_NECK_HALF_WIDTH_MM = RAIL_NECK_OUTER_X_MM  # 23.80 mm -> 47.60 mm neck
+BASE_NECK_Z_FRONT_MM = 21.40  # Strictly behind Blue Helmet front chin (21.50 mm) -> 0.000 mm^3 overlap!
+BASE_NECK_Z_REAR_MM = REAR_STOP_BACK_Z_MM  # -3.50 mm
 BASE_NECK_CORNER_RADIUS_MM = 2.0
 
-# V2 front-open service pocket (closed at the rear so the body reads as one full form)
-BASE_DECK_THICKNESS_MM = 6.50  # Pocket floor height (unchanged)
-BASE_BAY_FLOOR_FILLET_MM = 4.00
-BASE_POCKET_REAR_Y_MM = -7.0  # World Y of the pocket rear wall
-BASE_POCKET_REAR_RADIUS_MM = 6.0  # Concave scoop between floor and rear wall
+# Discreet underside + low rear arch & shadow-line front acoustic throat
+BASE_FRONT_WALL_THICKNESS_MM = 2.2  # Solid unbroken front white body face (5.5 x 0.4 mm walls)
+BASE_FRONT_THROAT_Z_MM = 18.90  # 2.64 mm x 39.6 mm (104 mm^2) clear mic throat tucked under blue chin (21.54 mm)
+BASE_REAR_ARCH_X_HALF_MM = 15.00  # 30 mm wide discreet low rear service arch (45 deg chamfered top -> 0 supports)
+BASE_REAR_ARCH_Z_TOP_MM = 9.00  # Keeps solid 8.5 mm continuous upper rear body bridge (looks 100% solid from back!)
+BASE_FOOT_RIM_REAR_Y_MM = 12.50  # Inner rear limit of open underside cavity
 
-# STL tessellation settings
 DEFAULT_STL_TOLERANCE_MM = 0.04
 DEFAULT_STL_ANGULAR_TOLERANCE_RAD = 0.1
 
@@ -203,35 +181,22 @@ def validate_parameters() -> None:
     if not (5.0 <= TILT_ANGLE_DEG <= 30.0):
         raise ValueError("TILT_ANGLE_DEG must be between 5 and 30 degrees.")
     if CORE2_XY_CLEARANCE_MM < 0.15:
-        raise ValueError("CORE2_XY_CLEARANCE_MM must be >= 0.15 mm for rigid PLA slip fit.")
-    if BEZEL_WINDOW_SIZE_MM / 2.0 <= CORE2_GLASS_SIZE_MM / 2.0 + CORE2_XY_CLEARANCE_MM:
-        raise ValueError("Front bezel window must clear Core2 front glass even at worst-case shift.")
-    if HEAD_HALF_X_MM - HEAD_POCKET_HALF_MM < 3.5:
-        raise ValueError("Blue Head side wall thickness must be >= 3.5 mm.")
-    if (HEAD_SEAT_Y_MM - GROOVE_HEIGHT_MM) - HEAD_POCKET_HALF_MM < 2.0:
-        raise ValueError("Wall above Blue Head dovetail groove must be >= 2.0 mm.")
-    if HEAD_BOTTOM_CORNER_RADIUS_MM > HEAD_HALF_X_MM - GROOVE_NECK_OUTER_X_MM + 0.5:
-        raise ValueError("Jaw corner radius would break through the dovetail groove walls.")
-    if HEAD_FRONT_INSET_MM >= HEAD_BOTTOM_CORNER_RADIUS_MM:
-        raise ValueError("Front inset must be smaller than the jaw corner radius.")
-    if SIDE_WINDOW_Z_REAR_MM - HEAD_Z_REAR_MM < 3.0:
-        raise ValueError("Side-window rear rail must be >= 3.0 mm deep.")
+        raise ValueError("CORE2_XY_CLEARANCE_MM must be >= 0.15 mm.")
+    if BEZEL_RELIEF_SIZE_MM / 2.0 <= CORE2_GLASS_SIZE_MM / 2.0 + CORE2_XY_CLEARANCE_MM:
+        raise ValueError("Bezel glass relief must clear Core2 front glass at worst-case shift.")
+    if (HEAD_SEAT_Y_MM - GROOVE_HEIGHT_MM) - HEAD_POCKET_HALF_MM < 2.5:
+        raise ValueError("Wall above Blue Head dovetail groove must be >= 2.5 mm.")
     if DOVETAIL_FLANK_CLEARANCE_MM < 0.12:
-        raise ValueError("DOVETAIL_FLANK_CLEARANCE_MM must be >= 0.12 mm for rigid PLA sliding fit.")
-    if BASE_DECK_THICKNESS_MM < 3.0:
-        raise ValueError("BASE_DECK_THICKNESS_MM must be >= 3.0 mm for base stiffness.")
+        raise ValueError("DOVETAIL_FLANK_CLEARANCE_MM must be >= 0.12 mm.")
 
 
-# ---------------------------------------------------------------------------
-# Coordinate transforms
-# ---------------------------------------------------------------------------
 def device_point_to_world(
     x: float,
     y_dev: float,
     z_dev: float,
     tilt_deg: float = TILT_ANGLE_DEG,
 ) -> Point3:
-    """Map a point `(x, y_dev, z_dev)` from Core2 device frame to assembled world frame."""
+    """Map `(x, y_dev, z_dev)` from Core2 device frame to assembled world frame."""
     rad = math.radians(tilt_deg)
     dy = y_dev - (-HEAD_SEAT_Y_MM)
     dz = z_dev - HEAD_Z_REAR_MM
@@ -244,7 +209,7 @@ def device_wp_to_world(
     wp: cq.Workplane,
     tilt_deg: float = TILT_ANGLE_DEG,
 ) -> cq.Workplane:
-    """Rigidly transform a CadQuery Workplane from device frame to assembled world frame."""
+    """Rigidly transform a Workplane from device frame to assembled world frame."""
     return (
         wp.translate((0.0, HEAD_SEAT_Y_MM, -HEAD_Z_REAR_MM))
         .rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 90.0 - tilt_deg)
@@ -253,15 +218,12 @@ def device_wp_to_world(
 
 
 def device_wp_to_blue_head_print(wp: cq.Workplane) -> cq.Workplane:
-    """Rigidly orient a device-frame solid onto the Blue Head print bed (front face Z = 0)."""
+    """Rigidly orient Blue Head onto print bed (front face Z = 0)."""
     return wp.rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 180.0).translate(
         (0.0, 0.0, HEAD_Z_FRONT_MM)
     )
 
 
-# ---------------------------------------------------------------------------
-# Generic wire / solid helpers
-# ---------------------------------------------------------------------------
 def _rrect_wire(
     u0: float,
     u1: float,
@@ -270,12 +232,7 @@ def _rrect_wire(
     radii: tuple[float, float, float, float],
     to3d: Callable[[float, float], Point3],
 ) -> cq.Wire:
-    """Closed rounded-rectangle wire in a local (u, v) frame mapped into 3D by `to3d`.
-
-    `radii` = (bottom-left, bottom-right, top-right, top-left); a radius of 0 gives a
-    sharp corner. The wire always starts on the bottom edge and runs counter-clockwise
-    in (u, v), so wires built with this helper are loft-compatible with each other.
-    """
+    """Closed CCW rounded-rectangle wire mapped into 3D by `to3d`."""
     r_bl, r_br, r_tr, r_tl = radii
     edges: list[cq.Edge] = []
 
@@ -312,7 +269,7 @@ def _rrect_wire(
 
 
 def _prism(wire: cq.Wire, vec: tuple[float, float, float]) -> cq.Workplane:
-    """Extrude any planar wire along an arbitrary vector (ruled loft to its translated copy)."""
+    """Extrude any planar wire along an arbitrary vector."""
     w2 = wire.translate(cq.Vector(*vec))
     return cq.Workplane(obj=cq.Solid.makeLoft([wire, w2], True))
 
@@ -346,7 +303,6 @@ def _rounded_rect_wire_xy(
     center: tuple[float, float] = (0.0, 0.0),
     z: float = 0.0,
 ) -> cq.Wire:
-    """Return a closed CCW rounded-rectangle wire in the plane Z = `z`."""
     cx, cy = center
     return _rrect_wire(
         cx - width / 2.0,
@@ -358,15 +314,8 @@ def _rounded_rect_wire_xy(
     )
 
 
-# ---------------------------------------------------------------------------
-# Core2 reference solid
-# ---------------------------------------------------------------------------
 def build_core2_reference_device() -> cq.Workplane:
-    """Build an accurate solid envelope of M5Stack Core2 for AWS in device coordinates.
-
-    Matches official M5Stack `Core2_For_AWS.stl` (54.0 x 54.0 x 23.5 mm body with
-    R = 5.0 mm corners, 1.0 mm front edge fillet, plus the 0.25 mm rear rubber pads).
-    """
+    """Build accurate solid envelope of M5Stack Core2 for AWS in device coordinates."""
     body = _rounded_rect_xy(
         CORE2_WIDTH_MM,
         CORE2_HEIGHT_MM,
@@ -388,67 +337,42 @@ def build_core2_reference_device() -> cq.Workplane:
 
 
 # ---------------------------------------------------------------------------
-# Part 1 - Blue Helmet Head
+# Part 1 - Blue Rounded Helmet (V3 symmetric pillowy squircle)
 # ---------------------------------------------------------------------------
 def head_outer_inset_profile() -> list[tuple[float, float]]:
-    """Return `(z_dev, inset_mm)` samples describing the helmet's front/rear edge rounding.
-
-    Rear: quarter-round of HEAD_REAR_ROUND_RADIUS_MM (top of the print, no overhang).
-    Front: R6 arc that ends tangentially in a 45 deg bevel on the front face, so the
-    print-bed edge never overhangs more than 45 deg.
-    """
+    """Return `(z_dev, inset_mm)` samples for plush front & rear helmet rounding."""
     samples: list[tuple[float, float]] = []
 
-    # Rear quarter-round (inset R at the rear face -> 0 at z_rear + R)
+    # Rear quarter-round (top of print -> zero overhang)
     r_r = HEAD_REAR_ROUND_RADIUS_MM
     for k in range(7):
-        a = math.radians(90.0 * k / 6.0)  # 0 deg at rear face
+        a = math.radians(90.0 * k / 6.0)
         z = HEAD_Z_REAR_MM + r_r * (1.0 - math.cos(a))
         d = r_r * (1.0 - math.sin(a))
         samples.append((z, d))
 
-    # Front: arc from vertical (d=0) to 45 deg, then 45 deg line to the front face
+    # Front plush R7.0 arc tangent to 45 deg bed-contact bevel (max overhang = 45 deg!)
     r_f = HEAD_FRONT_ROUND_RADIUS_MM
     d0 = HEAD_FRONT_INSET_MM
-    u1 = d0 + (math.sqrt(2.0) - 1.0) * r_f  # print height where the rounding ends
-    arc_samples: list[tuple[float, float]] = []
+    u1 = d0 + (math.sqrt(2.0) - 1.0) * r_f
     for k in range(7):
-        phi = math.radians(45.0 * k / 6.0)  # 0 = vertical side, 45 = bevel tangent
+        phi = math.radians(45.0 * k / 6.0)
         u = u1 - r_f * math.sin(phi)
         d = r_f * (1.0 - math.cos(phi))
-        arc_samples.append((HEAD_Z_FRONT_MM - u, d))
-    samples.extend(arc_samples)
+        samples.append((HEAD_Z_FRONT_MM - u, d))
     samples.append((HEAD_Z_FRONT_MM, d0))
     return samples
 
 
 def _head_section_wire(z: float, inset: float) -> cq.Wire:
-    """Helmet outer cross-section (offset inward by `inset`) at depth Z_dev = `z`."""
-    r_b = HEAD_BOTTOM_CORNER_RADIUS_MM - inset
-    r_t = HEAD_TOP_CORNER_RADIUS_MM - inset
-    return _rrect_wire(
-        -HEAD_HALF_X_MM + inset,
-        HEAD_HALF_X_MM - inset,
-        -HEAD_SEAT_Y_MM + inset,
-        HEAD_TOP_Y_MM - inset,
-        (r_b, r_b, r_t, r_t),
-        lambda u, v: (u, v, z),
-    )
-
-
-def build_head_outer_device() -> cq.Workplane:
-    """Build the solid helmet outer form (before any cut) in device coordinates."""
-    wires = [_head_section_wire(z, d) for z, d in head_outer_inset_profile()]
-    return cq.Workplane(obj=cq.Solid.makeLoft(wires, True))
+    """Symmetric squircle cross-section offset inward by `inset` at Z_dev = `z`."""
+    r = HEAD_OUTER_CORNER_RADIUS_MM - inset
+    h = HEAD_HALF_SIZE_MM - inset
+    return _rrect_wire(-h, h, -h, h, (r, r, r, r), lambda u, v: (u, v, z))
 
 
 def _side_window_wire(x: float, grow: float = 0.0) -> cq.Wire:
-    """Enclosed side window outline in (Y_dev, Z_dev) at X = `x`.
-
-    Front corners (Z_dev = SIDE_WINDOW_Z_FRONT_MM) use smooth R6.5 arcs (0 deg overhang
-    when printed face-down). Rear corners (Z_dev = SIDE_WINDOW_Z_REAR_MM) use 45 deg
-    chamfers leading cleanly into the straight horizontal rear bridge.
-    """
+    """Enclosed pill side window with R6.5 front arcs + 45 deg print-safe rear chamfers."""
     u0 = -SIDE_WINDOW_Y_HALF_MM - grow
     u1 = SIDE_WINDOW_Y_HALF_MM + grow
     v0 = SIDE_WINDOW_Z_REAR_MM - grow
@@ -483,11 +407,12 @@ def _side_window_wire(x: float, grow: float = 0.0) -> cq.Wire:
 
 
 def build_blue_head_device() -> cq.Workplane:
-    """Build Part 1 (Blue Helmet Head) in Core2 device coordinates."""
+    """Build Part 1 (Blue Rounded Helmet) in Core2 device coordinates."""
     validate_parameters()
-    head = build_head_outer_device()
+    wires = [_head_section_wire(z, d) for z, d in head_outer_inset_profile()]
+    head = cq.Workplane(obj=cq.Solid.makeLoft(wires, True))
 
-    # 1. Core2 seating cavity (open at rear, front stop at +23.75 mm) - unchanged
+    # 1. Core2 seating cavity (54.60 x 54.60 mm, open rear, front stop on orange rim at +23.75 mm)
     cavity = _rounded_rect_xy(
         HEAD_POCKET_SIZE_MM,
         HEAD_POCKET_SIZE_MM,
@@ -497,42 +422,39 @@ def build_blue_head_device() -> cq.Workplane:
     )
     head = head.cut(cavity)
 
-    # 2. Front bezel window + 45 deg touch bevel - unchanged
-    bezel_cut = _rounded_rect_xy(
-        BEZEL_WINDOW_SIZE_MM,
-        BEZEL_WINDOW_SIZE_MM,
-        BEZEL_WINDOW_CORNER_RADIUS_MM,
-        HEAD_Z_FRONT_STOP_MM - 1.0,
-        HEAD_FRONT_BEZEL_THICKNESS_MM + 2.0,
-    )
+    # 2. Stepped non-contacting front bezel:
+    # 2a. Inner 0.40 mm glass relief recess (51.80 x 51.80 mm, R3.3) right in front of Core2 glass
+    #     -> zero contact with the 51.02 mm glass even at worst-case +/-0.30 mm shift!
+    #     Tapers cleanly at 45 deg into the outer 50.80 mm visual bezel lip (0 deg print overhang!).
+    z_r0 = HEAD_Z_FRONT_STOP_MM - 0.5
+    z_r1 = HEAD_Z_FRONT_STOP_MM + BEZEL_RELIEF_DEPTH_MM  # 24.15 mm
+    z_taper_end = z_r1 + 0.5 * (BEZEL_RELIEF_SIZE_MM - BEZEL_WINDOW_SIZE_MM)  # 24.65 mm (exact 45 deg!)
+    w_r0 = _rounded_rect_wire_xy(BEZEL_RELIEF_SIZE_MM, BEZEL_RELIEF_SIZE_MM, BEZEL_RELIEF_CORNER_RADIUS_MM, z=z_r0)
+    w_r1 = _rounded_rect_wire_xy(BEZEL_RELIEF_SIZE_MM, BEZEL_RELIEF_SIZE_MM, BEZEL_RELIEF_CORNER_RADIUS_MM, z=z_r1)
+    w_w0 = _rounded_rect_wire_xy(BEZEL_WINDOW_SIZE_MM, BEZEL_WINDOW_SIZE_MM, BEZEL_WINDOW_CORNER_RADIUS_MM, z=z_taper_end)
+    w_w1 = _rounded_rect_wire_xy(BEZEL_WINDOW_SIZE_MM, BEZEL_WINDOW_SIZE_MM, BEZEL_WINDOW_CORNER_RADIUS_MM, z=HEAD_Z_FRONT_MM - BEZEL_FRONT_CHAMFER_MM)
     bezel_outer_w = BEZEL_WINDOW_SIZE_MM + 2.0 * BEZEL_FRONT_CHAMFER_MM
     bezel_outer_r = BEZEL_WINDOW_CORNER_RADIUS_MM + BEZEL_FRONT_CHAMFER_MM
-    w_in = _rounded_rect_wire_xy(
-        BEZEL_WINDOW_SIZE_MM,
-        BEZEL_WINDOW_SIZE_MM,
-        BEZEL_WINDOW_CORNER_RADIUS_MM,
-        z=HEAD_Z_FRONT_MM - BEZEL_FRONT_CHAMFER_MM,
+    w_f0 = _rounded_rect_wire_xy(bezel_outer_w, bezel_outer_w, bezel_outer_r, z=HEAD_Z_FRONT_MM)
+    w_f1 = _rounded_rect_wire_xy(bezel_outer_w, bezel_outer_w, bezel_outer_r, z=HEAD_Z_FRONT_MM + 1.0)
+    bezel_tool = cq.Workplane(
+        obj=cq.Solid.makeLoft([w_r0, w_r1, w_w0, w_w1, w_f0, w_f1], True)
     )
-    w_out = _rounded_rect_wire_xy(bezel_outer_w, bezel_outer_w, bezel_outer_r, z=HEAD_Z_FRONT_MM)
-    w_top = _rounded_rect_wire_xy(
-        bezel_outer_w, bezel_outer_w, bezel_outer_r, z=HEAD_Z_FRONT_MM + 1.0
-    )
-    bezel_chamfer = cq.Workplane(obj=cq.Solid.makeLoft([w_in, w_out, w_top], True))
-    head = head.cut(bezel_cut).cut(bezel_chamfer)
+    head = head.cut(bezel_tool)
 
-    # 3. Enclosed rounded side windows through both side walls + 45 deg outer edge softening
-    x_far = HEAD_HALF_X_MM + 6.0
+    # 3. Enclosed pill side windows + 45 deg outer edge softening
+    x_far = HEAD_HALF_SIZE_MM + 6.0
     head = head.cut(_prism(_side_window_wire(-x_far), (2.0 * x_far, 0.0, 0.0)))
     c = SIDE_WINDOW_EDGE_CHAMFER_MM
     for sign in (-1.0, 1.0):
-        x_in = sign * (HEAD_HALF_X_MM - c)
-        x_out = sign * (HEAD_HALF_X_MM + 0.2)
+        x_in = sign * (HEAD_HALF_SIZE_MM - c)
+        x_out = sign * (HEAD_HALF_SIZE_MM + 0.2)
         chamfer_tool = cq.Solid.makeLoft(
             [_side_window_wire(x_in, 0.0), _side_window_wire(x_out, c + 0.2)], True
         )
         head = head.cut(cq.Workplane(obj=chamfer_tool))
 
-    # 4. Top-rear Port B / Port C cutout (open to rear) with rounded front corners
+    # 4. Top-rear Port B / Port C cutout with rounded front corners (invisible from front)
     r_tc = TOP_CUTOUT_FRONT_RADIUS_MM
     top_wire = _rrect_wire(
         -TOP_CUTOUT_X_HALF_MM,
@@ -544,17 +466,28 @@ def build_blue_head_device() -> cq.Workplane:
     )
     head = head.cut(_prism(top_wire, (0.0, 20.0, 0.0)))
 
-    # 5. Bottom service bay through the jaw (microSD, Microphone, Reset) - unchanged
+    # 5. Bottom service opening through helmet jaw (microSD, Microphone, Reset)
     bottom_cut = (
         cq.Workplane("XY")
         .workplane(offset=HEAD_Z_REAR_MM - 1.0)
-        .center(0.0, -HEAD_SEAT_Y_MM + 4.0)
+        .center(0.0, -HEAD_HALF_SIZE_MM + 3.0)
         .rect(2.0 * BOTTOM_BAY_X_HALF_MM, 16.0)
         .extrude(BOTTOM_CUTOUT_Z_FRONT_MM - (HEAD_Z_REAR_MM - 1.0))
     )
     head = head.cut(bottom_cut)
 
-    # 6. Paired 45-degree female dovetail pockets - unchanged
+    # 6. Tucked flat neck landing behind the front chin + paired 45 deg female dovetail pockets
+    #    Shaves the bottom curve behind Z_dev = 21.5 cleanly to Y_dev = -HEAD_SEAT_Y_MM (-33.1)
+    #    so the White Body neck nests smoothly up inside the helmet's lower curve!
+    seat_trim = (
+        cq.Workplane("XY")
+        .workplane(offset=HEAD_Z_REAR_MM - 1.0)
+        .center(0.0, -HEAD_SEAT_Y_MM - 4.0)
+        .rect(2.0 * (RAIL_NECK_OUTER_X_MM + 0.6), 8.0)
+        .extrude(BOTTOM_CUTOUT_Z_FRONT_MM - (HEAD_Z_REAR_MM - 1.0))
+    )
+    head = head.cut(seat_trim)
+
     groove_len = BOTTOM_CUTOUT_Z_FRONT_MM - (HEAD_Z_REAR_MM - 1.0)
     for sign in (-1.0, 1.0):
         y_bot = -HEAD_SEAT_Y_MM
@@ -583,15 +516,15 @@ def build_blue_head_device() -> cq.Workplane:
 
 
 def build_blue_head() -> cq.Workplane:
-    """Build Part 1 (Blue Helmet Head) in print orientation (front face on Z = 0)."""
+    """Build Part 1 (Blue Rounded Helmet) in print orientation (front face on Z = 0)."""
     return device_wp_to_blue_head_print(build_blue_head_device())
 
 
 # ---------------------------------------------------------------------------
-# Part 2 - White Body
+# Part 2 - White Complete Trapezoid Body (Concept-Faithful, Solid Front & Sides!)
 # ---------------------------------------------------------------------------
 def _neck_wire_world() -> cq.Wire:
-    """Neck cap wire lying on the tilted head seating plane (Y_dev = -HEAD_SEAT_Y_MM)."""
+    """Neck cap wire lying on the tilted helmet seating plane (Y_dev = -HEAD_SEAT_Y_MM)."""
     r = BASE_NECK_CORNER_RADIUS_MM
     return _rrect_wire(
         -BASE_NECK_HALF_WIDTH_MM,
@@ -608,7 +541,7 @@ def _body_section_wire(z: float, x_half: float, y_front: float, y_rear: float, r
 
 
 def build_body_shell() -> cq.Workplane:
-    """Solid flared-foot white body from the desk footprint up to the tilted neck cap."""
+    """Smooth, continuous, solid-looking white tapered trapezoid body (matches concept!)."""
     c = BASE_BOTTOM_CHAMFER_MM
     hw = BASE_DESK_WIDTH_MM / 2.0
     r = BASE_DESK_CORNER_RADIUS_MM
@@ -616,15 +549,14 @@ def build_body_shell() -> cq.Workplane:
     w_foot = _body_section_wire(c, hw, BASE_DESK_Y_FRONT_MM, BASE_DESK_Y_REAR_MM, r)
     chamfer = cq.Solid.makeLoft([w_bed, w_foot], True)
 
-    body_wires = [w_foot]
-    body_wires += [_body_section_wire(*s) for s in BASE_BODY_SECTIONS]
-    body_wires.append(_neck_wire_world())
-    body = cq.Solid.makeLoft(body_wires, True)
+    # Single clean continuous trapezoid loft from desk foot directly up to tilted neck!
+    # Gives the exact smooth minimalist silhouette of the concept image (no stepped flange!)
+    body = cq.Solid.makeLoft([w_foot, _neck_wire_world()], True)
     return cq.Workplane(obj=chamfer).union(cq.Workplane(obj=body))
 
 
 def _build_dovetail_features_device() -> cq.Workplane:
-    """Male dovetail rails, rear end-stop, and Core2 corner backstops (unchanged from V1)."""
+    """Male 45 deg dovetail rails + low-profile flush rear collar stops (no tall claws!)."""
     y_seat = -HEAD_SEAT_Y_MM
     rail_len = RAIL_Z_END_MM - RAIL_Z_START_MM
     rail_core_len = rail_len - RAIL_FRONT_LEAD_IN_MM
@@ -669,19 +601,22 @@ def _build_dovetail_features_device() -> cq.Workplane:
         w_r1 = cq.Workplane("XY").workplane(offset=RAIL_Z_END_MM).polyline(lp).close().val()
         rail_tip = cq.Workplane(obj=cq.Solid.makeLoft([w_r0, w_r1], True))
 
+        # Lower rear end-stop behind Blue Helmet bottom cheek (supports upper Core2 lip with 0 deg overhang)
         stop_lower_pts = [
-            (sign * RAIL_INNER_X_MM, y_sink),
+            (sign * CORE2_BACKSTOP_INNER_X_MM, y_sink),
             (sign * RAIL_NECK_OUTER_X_MM, y_sink),
             (sign * RAIL_NECK_OUTER_X_MM, y_seat),
             (sign * RAIL_TOP_OUTER_X_MM, y_flare_top),
             (sign * RAIL_TOP_OUTER_X_MM, -HEAD_POCKET_HALF_MM),
-            (sign * RAIL_INNER_X_MM, -HEAD_POCKET_HALF_MM),
+            (sign * CORE2_BACKSTOP_INNER_X_MM, -HEAD_POCKET_HALF_MM),
         ]
         rear_stop_lower = poly(stop_lower_pts, sign, REAR_STOP_BACK_Z_MM, REAR_STOP_THICKNESS_MM)
 
+        # Low-profile integrated Core2 rear collar lip (only 3.5 mm above Core2 bottom edge!)
+        # Stops Core2 from pushing out the back during screen taps without tall sticking-up claws!
         backstop_pts = [
-            (sign * CORE2_BACKSTOP_INNER_X_MM, -HEAD_POCKET_HALF_MM - 1.0),
-            (sign * RAIL_TOP_OUTER_X_MM, -HEAD_POCKET_HALF_MM - 1.0),
+            (sign * CORE2_BACKSTOP_INNER_X_MM, -HEAD_POCKET_HALF_MM - 1.5),
+            (sign * RAIL_TOP_OUTER_X_MM, -HEAD_POCKET_HALF_MM - 1.5),
             (sign * RAIL_TOP_OUTER_X_MM, CORE2_BACKSTOP_TOP_Y_MM),
             (sign * CORE2_BACKSTOP_INNER_X_MM, CORE2_BACKSTOP_TOP_Y_MM),
         ]
@@ -712,64 +647,75 @@ def _build_dovetail_features_device() -> cq.Workplane:
     return features
 
 
-def build_service_pocket_tool() -> cq.Workplane:
-    """Front-open, rear-closed under-chin pocket (microSD, Microphone, Reset access).
-
-    Intersection of a front U-profile (41 mm wide, R4 floor fillets, floor at Z = 6.5)
-    extruded front-to-back, and a side profile whose rear wall rises from the floor
-    through a concave R6 scoop at world Y = -7 mm.
-    """
-    hx = BOTTOM_BAY_X_HALF_MM
-    zf = BASE_DECK_THICKNESS_MM
-    zt = 60.0
-    r = BASE_BAY_FLOOR_FILLET_MM
-    s = math.sqrt(0.5)
-    y_front_far = -50.0
-
-    def pxz(x: float, z: float) -> cq.Vector:
-        return cq.Vector(x, y_front_far, z)
-
-    front_edges = [
-        cq.Edge.makeLine(pxz(-hx, zt), pxz(-hx, zf + r)),
-        cq.Edge.makeThreePointArc(
-            pxz(-hx, zf + r), pxz(-hx + r * (1 - s), zf + r * (1 - s)), pxz(-hx + r, zf)
-        ),
-        cq.Edge.makeLine(pxz(-hx + r, zf), pxz(hx - r, zf)),
-        cq.Edge.makeThreePointArc(
-            pxz(hx - r, zf), pxz(hx - r * (1 - s), zf + r * (1 - s)), pxz(hx, zf + r)
-        ),
-        cq.Edge.makeLine(pxz(hx, zf + r), pxz(hx, zt)),
-        cq.Edge.makeLine(pxz(hx, zt), pxz(-hx, zt)),
-    ]
-    front_tool = _prism(cq.Wire.assembleEdges(front_edges), (0.0, 60.0, 0.0))
-
-    yr = BASE_POCKET_REAR_Y_MM
-    rs = BASE_POCKET_REAR_RADIUS_MM
-    x_far = -30.0
-
-    def pyz(y: float, z: float) -> cq.Vector:
-        return cq.Vector(x_far, y, z)
-
-    side_edges = [
-        cq.Edge.makeLine(pyz(y_front_far, zf - 1.0), pyz(yr - rs, zf - 1.0)),
-        cq.Edge.makeLine(pyz(yr - rs, zf - 1.0), pyz(yr - rs, zf)),
-        cq.Edge.makeThreePointArc(
-            pyz(yr - rs, zf), pyz(yr - rs + rs * s, zf + rs - rs * s), pyz(yr, zf + rs)
-        ),
-        cq.Edge.makeLine(pyz(yr, zf + rs), pyz(yr, zt)),
-        cq.Edge.makeLine(pyz(yr, zt), pyz(y_front_far, zt)),
-        cq.Edge.makeLine(pyz(y_front_far, zt), pyz(y_front_far, zf - 1.0)),
-    ]
-    side_tool = _prism(cq.Wire.assembleEdges(side_edges), (60.0, 0.0, 0.0))
-    return front_tool.intersect(side_tool)
-
-
 def build_white_base() -> cq.Workplane:
-    """Build Part 2 (White Body) in print / assembled world frame (desk on Z = 0)."""
+    """Build Part 2 (White Complete Body) with unbroken front/sides + discreet bottom/rear access."""
     validate_parameters()
     base = build_body_shell()
     base = base.union(device_wp_to_world(_build_dovetail_features_device()))
-    base = base.cut(build_service_pocket_tool())
+
+    # 1. Open underside interior service cavity (Z_world = -1 .. +45 mm, X in [-19.8, +19.8]):
+    #    Stays strictly BEHIND the solid 3.0 mm white front wall (sloped cleanly parallel to front face!)
+    #    so from Front, Front-Left 3/4, Front-Right 3/4, and both Sides the white body is 100% SOLID!
+    #    From underneath (and rear arch), microSD (full 15 mm pull-out) and Reset are wide open!
+    hx = BOTTOM_BAY_X_HALF_MM
+    # Inner front wall stays parallel to outer front trapezoid (-25.8 at Z=0.8 -> -21.94 at Z=18.9)
+    # offset inward by exact BASE_FRONT_WALL_THICKNESS_MM (2.2 mm):
+    #   at Z = 0.0:  Y_inner = -23.77 mm
+    #   at Z = 18.9: Y_inner = -19.74 mm (clears full 9.6 x 9.6 mm vertical Reset corridor & angled access!)
+    # Inner rear roof slopes inward at exact 45 deg ((12.5, 4.0) -> (-2.5, 19.0)) -> 0 curved overhangs!
+    y_out_0 = BASE_DESK_Y_FRONT_MM - (BASE_BOTTOM_CHAMFER_MM * 4.61 / 21.59)
+    y_in_bot = y_out_0 + BASE_FRONT_WALL_THICKNESS_MM  # ~ -23.77 mm at Z = 0
+    y_in_top = -21.94 + BASE_FRONT_WALL_THICKNESS_MM  # ~ -19.74 mm at Z = 18.9
+    cavity_yz_pts = [
+        (y_in_bot - 0.2, -1.0),
+        (BASE_FOOT_RIM_REAR_Y_MM, -1.0),
+        (BASE_FOOT_RIM_REAR_Y_MM, 4.0),
+        (-2.5, 19.0),
+        (-2.5, 50.0),
+        (y_in_top, 50.0),
+        (y_in_top, BASE_FRONT_THROAT_Z_MM),
+    ]
+    cavity_cut = (
+        cq.Workplane("YZ")
+        .workplane(offset=-hx)
+        .polyline(cavity_yz_pts)
+        .close()
+        .extrude(2.0 * hx)
+    )
+    base = base.cut(cavity_cut)
+
+    # 2. Discreet shadow-line front acoustic throat right under the overhanging blue chin!
+    throat_cut = (
+        cq.Workplane("XY")
+        .workplane(offset=BASE_FRONT_THROAT_Z_MM)
+        .center(0.0, -24.0)
+        .rect(2.0 * hx, 20.0)
+        .extrude(25.0)
+    )
+    base = base.cut(throat_cut)
+
+    # 3. Discreet low rear service arch (30 mm wide x 9 mm tall with 45 deg top chamfers ->
+    #    leaves an 8.5 mm continuous solid upper rear white body wall so the robot looks complete
+    #    from front, 3/4, side, AND back views while keeping bottom/rear Reset & microSD open!)
+    ax = BASE_REAR_ARCH_X_HALF_MM
+    az = BASE_REAR_ARCH_Z_TOP_MM
+    ach = 4.0  # 45 deg chamfer corners -> clean 22 mm straight bridge / zero curved overhangs
+    arch_pts = [
+        (-ax, -1.0),
+        (ax, -1.0),
+        (ax, az - ach),
+        (ax - ach, az),
+        (-ax + ach, az),
+        (-ax, az - ach),
+    ]
+    rear_arch = (
+        cq.Workplane("XZ")
+        .workplane(offset=0.0)
+        .polyline(arch_pts)
+        .close()
+        .extrude(-25.0)  # XZ normal points -Y, so -25.0 extrudes toward +Y (rear)!
+    )
+    base = base.cut(rear_arch)
 
     z_min = base.val().BoundingBox().zmin
     if abs(z_min) > 1e-6:
@@ -786,13 +732,6 @@ def build_assembled_parts(
     head_slide_offset_mm: float = 0.0,
     core2_rear_offset_mm: float = 0.0,
 ) -> dict[str, cq.Workplane]:
-    """Return parts in the 3D assembled desktop pose (desk = Z = 0, screen tilted 15 deg up).
-
-    Args:
-        include_core2: When True, includes the accurate Core2 for AWS reference solid.
-        head_slide_offset_mm: Slide Blue Head forward (+Z_dev) along the dovetail rails.
-        core2_rear_offset_mm: Slide Core2 rearward (-Z_dev) out of the Blue Head open back.
-    """
     white_base = build_white_base()
     blue_head_dev = build_blue_head_device()
     if abs(head_slide_offset_mm) > 1e-9:
@@ -811,9 +750,6 @@ def build_assembled_parts(
 
 
 def build_assembly_model() -> cq.Workplane:
-    """Return the two printable parts combined as a 2-component 3D assembly compound."""
-    # Offset Blue Head along +Y_dev by 0.05 mm inside the 0.25 mm dovetail clearance so the
-    # two solids remain cleanly separate watertight components when exported to a single STL.
     white_base = build_white_base()
     blue_head = device_wp_to_world(build_blue_head_device().translate((0.0, 0.05, 0.0)))
     compound = cq.Compound.makeCompound([white_base.val(), blue_head.val()])
@@ -826,7 +762,6 @@ def fits_build_volume(
     z_len: float,
     build_volume: tuple[float, float, float] = A1_MINI_BUILD_VOLUME_MM,
 ) -> bool:
-    """Return True if bounding box extents fit inside the printer build volume."""
     bx, by, bz = build_volume
     return z_len <= bz + 0.05 and (
         (x_len <= bx + 0.05 and y_len <= by + 0.05)
@@ -835,14 +770,12 @@ def fits_build_volume(
 
 
 def estimate_pla_grams(volume_mm3: float, area_mm2: float) -> float:
-    """Slicer-style CAD estimate: dense perimeter shell plus 20% sparse infill core."""
     shell = min(volume_mm3, area_mm2 * SHELL_THICKNESS_MM)
     core = max(volume_mm3 - shell, 0.0)
     return (shell + INFILL_FRACTION * core) * PLA_DENSITY_G_PER_MM3
 
 
 def inspect_part(part: cq.Workplane, name: str) -> dict[str, object]:
-    """Return deterministic validity, bounding-box, volume, area, and mass metrics for a part."""
     val = part.val()
     solids = val.Solids()
     bb = val.BoundingBox()
@@ -870,7 +803,6 @@ def inspect_part(part: cq.Workplane, name: str) -> dict[str, object]:
 
 
 def evaluate_stability() -> dict[str, float]:
-    """Compute assembled center of gravity, static tip angles, and touch-tap safety margins."""
     parts = build_assembled_parts(include_core2=True)
     wb = parts["white_base"].val()
     bh = parts["blue_head"].val()
@@ -934,7 +866,6 @@ def export_stl(
     tolerance: float = DEFAULT_STL_TOLERANCE_MM,
     angular_tolerance: float = DEFAULT_STL_ANGULAR_TOLERANCE_RAD,
 ) -> Path:
-    """Export a CadQuery Workplane to a deterministic binary STL file."""
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cq.exporters.export(
@@ -948,32 +879,21 @@ def export_stl(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
-        description="Build and export the LBSocial Core2 Desktop Companion (V2 form)."
+        description="Build and export the LBSocial Core2 Desktop Companion (V3 concept-faithful form)."
     )
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="Validate geometry, volumes, and stability without writing STL files.",
-    )
+    parser.add_argument("--check", action="store_true", help="Validate without writing STLs.")
     parser.add_argument(
         "--part",
         choices=("all", "blue-head", "white-base", "assembly"),
         default="all",
-        help="Which part(s) to export (default: all).",
+        help="Which part(s) to export.",
     )
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=OUTPUT_DIR,
-        help="Destination directory when exporting STL files.",
-    )
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR, help="Output directory.")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point."""
     args = parse_args(argv)
     blue_head = build_blue_head()
     white_base = build_white_base()
@@ -984,7 +904,7 @@ def main(argv: list[str] | None = None) -> int:
     asm_m = inspect_part(assembly, "assembly")
     stab = evaluate_stability()
 
-    print("LBSocial Core2 Desktop Companion (V2 form)")
+    print("LBSocial Core2 Desktop Companion (V3 concept-faithful form)")
     for m in (bh_m, wb_m, asm_m):
         print(
             f"  {m['name']:10s}: {m['x_len_mm']:5.2f} x {m['y_len_mm']:5.2f} x {m['z_len_mm']:5.2f} mm | "
