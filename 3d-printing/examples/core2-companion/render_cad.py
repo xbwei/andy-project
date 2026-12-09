@@ -52,7 +52,7 @@ def _device_transform_matrix(
 ) -> np.ndarray:
     """4x4 homogeneous transform from Core2 device frame to assembled world frame."""
     t1 = np.eye(4)
-    t1[1, 3] = cc.HEAD_OUTER_HALF_MM
+    t1[1, 3] = cc.HEAD_SEAT_Y_MM
     t1[2, 3] = -cc.HEAD_Z_REAR_MM + slide_z_dev
 
     ang = math.radians(90.0 - tilt_deg)
@@ -453,7 +453,7 @@ def render_all() -> list[Path]:
                 "Front-Right 3/4 (Speaker & RGB LED Window)",
             ),
         ],
-        "LBSocial Core2 Desktop Companion V1 — Actual Exported STL Renders",
+        "LBSocial Core2 Desktop Companion (V2 Form) — Actual Exported STL Renders",
         RENDERS_DIR / "render_hero_3quarter.png",
     )
     saved.append(p1)

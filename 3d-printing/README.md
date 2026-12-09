@@ -23,7 +23,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `phone_stand.stl`: Verified binary STL mesh actually printed and assembled on the Bambu Lab A1 mini.
   - `index.html`: Interactive 3D STL viewer, download link, verified print log, and CadQuery source showcase.
 - [`examples/core2-companion/`](./examples/core2-companion/):
-  - `core2_companion.py`: Parametric CadQuery script for the LBSocial Core2 Desktop Companion V1 (two-part Blue Rounded Head + White Integrated Body Base for M5Stack Core2 for AWS, ~32 g PLA, support-free, zero hardware, 15° upward tilt).
+  - `core2_companion.py`: Parametric CadQuery script for the LBSocial Core2 Desktop Companion V1 (V2 product form: rounded Blue Helmet Head + fuller rear-closed White Body for M5Stack Core2 for AWS, ~40 g CAD PLA est., zero hardware, 15° upward tilt).
   - `core2_companion_blue_head.stl`, `core2_companion_white_base.stl`, `core2_companion_assembly.stl`: Exported binary STL meshes for both printable parts and the assembled 3D pose (Ready to Print — Stage 3).
   - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle renders generated directly from the exported STLs.
   - `README.md` & `index.html`: Engineering tolerance & clearance documentation, print guide, and Ready-to-Print portfolio page.

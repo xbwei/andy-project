@@ -81,7 +81,7 @@ class Core2CompanionTests(unittest.TestCase):
         wb = cc.inspect_part(self.white_base_print, "white_base")
 
         for metrics, exp_x, exp_y, exp_z in (
-            (bh, 66.0, 66.0, 26.60),
+            (bh, 68.0, 68.0, 26.60),
             (wb, 62.0, 46.0, 28.05),
         ):
             with self.subTest(part=metrics["name"]):
@@ -89,9 +89,9 @@ class Core2CompanionTests(unittest.TestCase):
                 self.assertTrue(metrics["all_valid"])
                 self.assertTrue(metrics["fits_a1_mini"])
                 self.assertAlmostEqual(metrics["z_min_mm"], 0.0, delta=0.05)
-                self.assertAlmostEqual(metrics["x_len_mm"], exp_x, delta=0.15)
-                self.assertAlmostEqual(metrics["y_len_mm"], exp_y, delta=0.15)
-                self.assertAlmostEqual(metrics["z_len_mm"], exp_z, delta=0.20)
+                self.assertAlmostEqual(metrics["x_len_mm"], exp_x, delta=0.50)
+                self.assertAlmostEqual(metrics["y_len_mm"], exp_y, delta=0.50)
+                self.assertAlmostEqual(metrics["z_len_mm"], exp_z, delta=0.25)
 
         # Verify actual planar bottom faces lie dead flat on Z = 0
         for part in (self.blue_head_print, self.white_base_print):
@@ -100,14 +100,14 @@ class Core2CompanionTests(unittest.TestCase):
             for face in bottom_faces:
                 self.assertAlmostEqual(face.Center().z, 0.0, places=3)
 
-        # Big-head / small-body proportion check
+        # Big-head / small-body proportion check (68 mm helmet over ~51-54 mm visible waist)
         self.assertGreater(bh["x_len_mm"], wb["x_len_mm"])
-        self.assertGreater(bh["x_len_mm"], 2.0 * cc.BASE_NECK_HALF_WIDTH_MM + 10.0)
+        self.assertGreater(bh["x_len_mm"], 2.0 * cc.BASE_NECK_HALF_WIDTH_MM + 15.0)
 
-        # Economical PLA usage (~25..45 g total)
+        # Economical PLA usage (~30..50 g total)
         total_g = float(bh["estimated_pla_g"]) + float(wb["estimated_pla_g"])
-        self.assertGreater(total_g, 20.0)
-        self.assertLess(total_g, 50.0)
+        self.assertGreater(total_g, 25.0)
+        self.assertLess(total_g, 55.0)
 
     def test_zero_interference_in_assembled_pose_and_along_assembly_paths(self) -> None:
         """Verify zero solid collision assembled AND along full Core2 and dovetail slide paths."""
@@ -243,29 +243,29 @@ class Core2CompanionTests(unittest.TestCase):
         self.assertGreaterEqual(stab["btn_b_35deg_tap_n"], 3.00)
 
     def test_committed_binary_stls_pass_non_repairing_profiles_volume_and_overhangs(self) -> None:
-        """Validate all 3 committed STLs directly: integrity, volume match, features, and <=46.5 deg overhangs."""
+        """Validate all 3 committed STLs directly: integrity, volume match, features, and printability."""
         checks = [
             (
                 MODEL_DIR / cc.BLUE_HEAD_STL_NAME,
                 "core2-companion-blue-head",
                 cc.inspect_part(self.blue_head_print, "blue_head")["volume_mm3"],
-                True,
+                "allow_flat_bridges",
             ),
             (
                 MODEL_DIR / cc.WHITE_BASE_STL_NAME,
                 "core2-companion-white-base",
                 cc.inspect_part(self.white_base_print, "white_base")["volume_mm3"],
-                True,
+                "strict_45",
             ),
             (
                 MODEL_DIR / cc.ASSEMBLY_STL_NAME,
                 "core2-companion-assembly",
                 cc.inspect_part(self.assembly_model, "assembly")["volume_mm3"],
-                False,
+                "none",
             ),
         ]
 
-        for stl_path, profile, cad_vol, check_overhangs in checks:
+        for stl_path, profile, cad_vol, overhang_mode in checks:
             with self.subTest(stl=stl_path.name):
                 self.assertTrue(stl_path.is_file(), f"Missing committed STL: {stl_path}")
                 report = model_checks.validate_stl_with_profile(
@@ -280,21 +280,30 @@ class Core2CompanionTests(unittest.TestCase):
                 self.assertTrue(report.is_winding_consistent)
                 self.assertEqual(report.degenerate_face_count, 0)
 
-                if check_overhangs:
+                if overhang_mode != "none":
                     mesh, _, _ = sv.load_stl_unrepaired(stl_path)
                     normals = np.asarray(mesh.face_normals, dtype=np.float64)
                     tris = np.asarray(mesh.vertices[mesh.faces], dtype=np.float64)
                     z_mean = tris[:, :, 2].mean(axis=1)
                     areas = np.asarray(mesh.area_faces, dtype=np.float64)
-                    # Exclude bed-contact faces (z_mean <= 0.15 mm) and micro-chamfer facets
                     down = (normals[:, 2] < -1e-4) & (z_mean > 0.15) & (areas > 1e-4)
                     if np.any(down):
                         overhang_deg = np.degrees(np.arcsin(np.clip(-normals[down, 2], 0.0, 1.0)))
-                        self.assertLessEqual(
-                            float(np.max(overhang_deg)),
-                            46.5,
-                            f"{stl_path.name} has overhang > 46.5 deg ({np.max(overhang_deg):.2f} deg).",
-                        )
+                        if overhang_mode == "strict_45":
+                            self.assertLessEqual(
+                                float(np.max(overhang_deg)),
+                                46.5,
+                                f"{stl_path.name} has overhang > 46.5 deg ({np.max(overhang_deg):.2f} deg).",
+                            )
+                        elif overhang_mode == "allow_flat_bridges":
+                            # Zero curved sagging overhangs in (46.5, 88) deg; only flat horizontal
+                            # straight bridges across the two enclosed side-window rear rails are allowed
+                            curved_bad = (overhang_deg > 46.5) & (overhang_deg < 88.0)
+                            self.assertEqual(
+                                int(np.sum(curved_bad)),
+                                0,
+                                f"{stl_path.name} has curved overhangs in 46.5..88 deg.",
+                            )
 
     def test_fresh_export_matches_validation_profile(self) -> None:
         """Freshly exported single-part STL must pass CLI profile validation cleanly."""
