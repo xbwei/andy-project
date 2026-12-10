@@ -8,7 +8,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 - [`requirements.txt`](./requirements.txt): Pinned Python dependencies (`cadquery`, `trimesh`, `numpy`, `scipy`) for reproducible local and CI validation.
 - [`stl-viewer.js`](./stl-viewer.js): Simple, reusable zero-dependency 3D STL viewer (WebGL with Canvas 2D fallback) supporting drag rotation, scroll/pinch/button zoom, and reset.
 - [`utils/stl_validation.py`](./utils/stl_validation.py): Shared non-repairing binary STL validator and mesh probe library (integrity, finite vertices, watertightness, manifold edges, winding, degenerate faces, component splitting, dimensions, CAD-to-STL volume match, build-volume/bed checks, Z-slice loops, multi-angle helical thread phase probing, and full SHA-256 / PR head SHA / tested checkout SHA summaries).
-- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`) auto-selected or explicitly invoked via `--profile`.
+- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`, `core2-companion-blue-head`, `core2-companion-white-base`, `core2-companion-assembly`) auto-selected or explicitly invoked via `--profile`.
 - [`examples/storage-bin/`](./examples/storage-bin/):
   - `storage_bin.py`: Parametric CadQuery script for the 140 × 100 × 90 mm open-top storage bin.
   - `storage_bin.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
@@ -22,7 +22,12 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `phone_stand.py`: Parametric CadQuery script for the compact folding thumbscrew phone stand (nested inner cradle, outer folding leg, and 3D-printed M8 × 2.0 mm thumbscrew + knurled nut, ~43 g PLA, support-free on one 132 × 97 × 81 mm A1 mini plate).
   - `phone_stand.stl`: Verified binary STL mesh actually printed and assembled on the Bambu Lab A1 mini.
   - `index.html`: Interactive 3D STL viewer, download link, verified print log, and CadQuery source showcase.
-- [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`).
+- [`examples/core2-companion/`](./examples/core2-companion/):
+  - `core2_companion.py`: Parametric CadQuery script for the LBSocial Core2 Desktop Companion V1 (symmetric rounded Blue Helmet + unbroken tapered White Body for M5Stack Core2 for AWS, 31.29 g total PLA Basic, zero extra hardware, 13° upward tilt).
+  - `core2_companion_blue_head.stl`, `core2_companion_white_base.stl`, `core2_companion_assembly.stl`: Verified binary STL meshes for both printable parts and the assembled 3D pose (`Printed ✓` on the Bambu Lab A1 mini, no supports, no AMS).
+  - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle renders generated directly from the exported STLs.
+  - `README.md` & `index.html`: Engineering tolerance & clearance documentation, verified Bambu Studio print log, Known Limitations, interactive 3D STL viewer, and STL download links.
+- [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`, `test_core2_companion.py`).
 
 ## Four-Stage Validation Workflow
 
@@ -69,6 +74,7 @@ Install [`uv`](https://docs.astral.sh/uv/) (recommended) or Python 3.11 with the
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/storage-bin/storage_bin.py --check
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/merry-christmas/merry_christmas.py --check
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/phone-stand/phone_stand.py --check
+uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/core2-companion/core2_companion.py --check
 
 # Stage 1 & 2 — Run all automated CadQuery, exported STL, and negative regression tests:
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python -m unittest discover -s 3d-printing/tests -v
@@ -78,6 +84,9 @@ uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-
   3d-printing/examples/storage-bin/storage_bin.stl \
   3d-printing/examples/merry-christmas/merry_christmas.stl \
   3d-printing/examples/phone-stand/phone_stand.stl \
+  3d-printing/examples/core2-companion/core2_companion_blue_head.stl \
+  3d-printing/examples/core2-companion/core2_companion_white_base.stl \
+  3d-printing/examples/core2-companion/core2_companion_assembly.stl \
   --profile auto
 
 # Export and validate a temporary local single-part reprint with model-specific feature checks (ignored by Git):
@@ -131,6 +140,22 @@ Successfully printed and physically assembled using the exact 4-part geometry co
 - **Bed adhesion & supports**: Supports disabled; 5 mm outer brim recommended for the vertical 80.5 mm bolt
 - **Model dimensions**: 131.6 × 96.5 × 80.5 mm 4-part plate (nested inner cradle, outer U-frame leg, M8 × 2.0 mm thumbscrew bolt, knurled nut)
 - **Outcome**: Successfully printed support-free and physically assembled on the Bambu Lab A1 mini with smooth M8 × 2.0 mm thread engagement and stepless angle locking.
+
+### Model 4: LBSocial Core2 Desktop Companion — V1 (`examples/core2-companion/`)
+
+Successfully printed in two colors (two separate plates, no AMS) and physically assembled using the exact binary STLs committed in [`examples/core2-companion/core2_companion_blue_head.stl`](./examples/core2-companion/core2_companion_blue_head.stl) and [`examples/core2-companion/core2_companion_white_base.stl`](./examples/core2-companion/core2_companion_white_base.stl):
+
+- **Printer**: Bambu Lab A1 mini (180 × 180 × 180 mm build volume)
+- **Nozzle**: 0.4 mm
+- **Filament**: Bambu PLA Basic — Blue (`10601`) and Jade White (`10100`), no AMS
+- **Slicer**: Bambu Studio
+  - **White Base** (`core2_companion_white_base.stl`): **12.44 g**, **31m 53s**
+  - **Blue Helmet** (`core2_companion_blue_head.stl`): **18.85 g**, **43m 52s**
+  - **Total**: **31.29 g** filament, **1h 15m 45s** combined print time, estimated material cost **$0.50**
+- **Layer height, walls & infill**: 0.20 mm layer height · 4 wall loops · 20% Gyroid infill (both parts)
+- **Supports**: Disabled (both parts printed support-free)
+- **Model dimensions**: Blue Helmet `68.00 × 67.96 × 26.80 mm` · White Base `58.00 × 44.30 × 26.53 mm` · Assembled `68.0 × 44.3 × 87.9 mm` (13° upward tilt)
+- **Outcome & Known Limitations**: Both parts printed cleanly without supports or AMS and assembled with the M5Stack Core2 for AWS; accepted by the Owner as official V1. Known limitation: Core2 has some front-to-back play inside the enclosure and the rear retention geometry has room for optimization in a future revision (accepted as-is for V1). Individual port, button, acoustic, and touch ergonomics remain CAD/STL-verified only (not separately logged as physically tested).
 
 ## Print Safety Checklist
 
