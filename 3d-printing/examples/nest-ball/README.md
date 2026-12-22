@@ -50,8 +50,8 @@ All images below are rendered deterministically from the exact parametric CAD so
 
 | Joint / Interface | Nominal Geometry | Clearance | Lock Mechanism |
 |---|---|---|---|
-| **Opener Bayonet** (`White Dome ↔ Black Coupler`) | 3 lugs × `24°`, `R = 29.85 → 32.05 mm` | `0.35 mm` radial / `0.35 mm` axial | `1.85 mm` radial catch + hard stop rib at `0°` |
-| **Equator Coupler Lock** (`Black Equator ↔ Black Coupler`) | 3 lugs × `24°`, `45°` underside ramp | `0.35 mm` radial / `0.35 mm` axial | `1.85 mm` radial catch + hard stop rib |
+| **Opener Bayonet** (`White Dome ↔ Black Coupler`) | 3 lugs × `24°`, `R = 29.85 → 31.95 mm` | `0.35 mm` radial / `0.35 mm` axial | `1.75 mm` radial catch + hard stop rib at `0°` |
+| **Equator Coupler Lock** (`Black Equator ↔ Black Coupler`) | 3 lugs × `24°`, `45°` underside ramp | `0.35 mm` radial / `0.35 mm` axial | `1.75 mm` radial catch + hard stop rib + keyed by button stem |
 | **Top Crown Clamp** (`Black Core Dome ↔ Green-3 Crown`) | 3 lugs × `24°`, `R = 12.60 → 14.35 mm` | `0.30–0.35 mm` radial / `0.35 mm` axial | `1.45 mm` radial catch clamps all 4 stripe rings |
 | **Stripe Stacking Lips** (`Green-1 / Yellow-1 / Green-2 / Yellow-2 / Green-3`) | `0.70 mm` chamfered concentric spigot lips | `0.25 mm` radial / `0.20 mm` axial | Self-centered & clamped tight by Green-3 Crown Cap |
 | **Front Button T-Key** (`White Button ↔ Black Bezel & Equator Core`) | `Ø 5.20 mm` stem, `7.60 × 3.20 mm` ears (`41.6°` ramp) | `0.30 mm` radial / `0.30 mm` axial | Rigid 90° quarter-turn lock captures Bezel + Button |
@@ -73,7 +73,7 @@ All images below are rendered deterministically from the exact parametric CAD so
 
 ## Zero-Glue Assembly Instructions
 
-1. **Install the Front Button**: Place the **Black Button Bezel** into the keyed front pocket on the **Black Equator Core**, insert the **White Center Button** horizontally through the keyhole slot, and rotate the button **90°** so its rear ears lock vertically behind the retaining wall.
-2. **Lock the Opener Coupler**: Drop the **Black Opener Coupler** (shorter flat-lug end pointing down) into the bottom of the **Black Equator Core** and twist **60° clockwise** until it hits the internal stop.
-3. **Stack & Clamp the Top Dome**: Slide **Green-1**, **Yellow-1**, **Green-2**, and **Yellow-2** straight down over the Black Equator Core cone (each ring self-centers on the one below). Place **Green-3 (Top Crown Cap)** on top and twist **60° clockwise** until it locks, clamping all four stripe rings securely with zero glue.
-4. **Open & Close**: Align the assembled top lid onto the **White Bottom Dome** and twist **60° clockwise** until the stop aligns the front button dead center. Twist **60° counterclockwise** and lift to open the hollow treasure container!
+1. **Lock the Opener Coupler First**: Hold the **Black Equator Core** upside-down, insert the **Black Opener Coupler** (shorter flat-lug end pointing out), and twist the coupler **60° clockwise** (as seen looking into the bottom pocket) until it hits the internal stop and its front clearance notch lines up behind the button slot.
+2. **Install & Lock the Front Button**: Place the **Black Button Bezel** into the keyed front pocket on the **Black Equator Core**, push the **White Center Button** horizontally through the keyhole slot, and rotate the button **90°** so its rear ears lock vertically behind the retaining wall. The locked button stem also sits inside the coupler's front notch so the coupler stays keyed in place.
+3. **Stack & Clamp the Top Dome**: Slide **Green-1**, **Yellow-1**, **Green-2**, and **Yellow-2** straight down over the Black Equator Core cone (each ring self-centers on the one below). Place **Green-3 (Top Crown Cap)** on top and twist **60° clockwise** (viewed from above) until it hits the stop, clamping all four stripe rings securely with zero glue.
+4. **Open & Close**: Align the assembled top lid onto the **White Bottom Dome** (rotated 60° counterclockwise from center) and twist **60° clockwise** (viewed from above) until the stop aligns the front button dead center. Twist **60° counterclockwise** and lift to open the hollow treasure container!

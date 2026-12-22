@@ -71,14 +71,14 @@ BAYONET_ANGLES_DEG = (90.0, 210.0, 330.0)
 BAYONET_MALE_ARC_DEG = 24.0
 BAYONET_FEMALE_LUG_ARC_DEG = 46.0
 BAYONET_STOP_ARC_DEG = 10.0
-BAYONET_UNLOCK_ROT_DEG = -60.0  # Counterclockwise 60 deg to align lugs with entry slots
+BAYONET_UNLOCK_ROT_DEG = 60.0  # Counterclockwise 60 deg (+Z) from above to unlock/open!
 
 # Lower opener & equator coupler bayonets (White Bottom <-> Black Coupler <-> Black Equator)
 LOWER_CHAN_R_MM = 32.80
 LOWER_FLUG_IN_R_MM = 30.20
 LOWER_SKIRT_OUT_R_MM = 29.85  # 0.35 mm radial clearance inside female lugs
 LOWER_SKIRT_IN_R_MM = 27.20  # 2.65 mm sturdy wall
-LOWER_MLUG_OUT_R_MM = 32.05  # dr = 2.20 mm; 0.75 mm channel clearance; 1.85 mm lock overlap!
+LOWER_MLUG_OUT_R_MM = 31.95  # dr = 2.10 mm; 0.85 mm channel clearance; 1.75 mm lock overlap; clears front pad at -32.35!
 LOWER_FLUG_H_MM = 2.20
 LOWER_AXIAL_CLEARANCE_MM = 0.35
 
@@ -123,10 +123,10 @@ BEZEL_NECK_H_MM = 7.40  # Z in [-3.70, +3.70] -> 0.30 mm clear of Green-1 & Whit
 BEZEL_CHAMFER_MM = 0.50
 BEZEL_BOSS_W_MM = 14.40  # Keyed anti-rotation rear boss
 BEZEL_BOSS_H_MM = 6.00
-BEZEL_BOSS_DEPTH_MM = 1.80  # Extends to Y = -33.80 mm
+BEZEL_BOSS_DEPTH_MM = 1.50  # Extends to Y = -34.10 mm
 BEZEL_BOSS_CLEARANCE_MM = 0.25
 
-EQUATOR_BTN_WALL_BACK_Y_MM = -31.80  # 2.00 mm solid retaining wall (-33.80 .. -31.80)
+EQUATOR_BTN_WALL_BACK_Y_MM = -32.35  # 1.75 mm solid retaining wall (-34.10 .. -32.35); 0.40 mm clear of 31.95 mm coupler lug!
 
 BUTTON_CAP_R_MM = 6.30  # 12.6 mm white center button cap
 BUTTON_RECESS_R_MM = 6.65  # 0.35 mm radial clearance in black bezel
@@ -330,10 +330,19 @@ def _add_bayonet_stop_ribs(
     z0: float,
     z1: float,
     angles_deg: tuple[float, ...] = BAYONET_ANGLES_DEG,
+    stop_side: int = 1,
 ) -> cq.Workplane:
-    """Add hard rotational stop ribs inside a female bayonet channel right at the locked end."""
-    # Male lug spans [ang - 12, ang + 12]; stop rib sits at [ang + 13, ang + 23] (1 deg clearance)
-    stop_center_offset = 0.5 * BAYONET_MALE_ARC_DEG + 1.0 + 0.5 * BAYONET_STOP_ARC_DEG
+    """Add hard rotational stop ribs inside a female bayonet channel right at the locked end.
+
+    `stop_side=-1` places the stop at `[ang - 23, ang - 13]` (blocks clockwise -Z rotation of a
+    moving male part, e.g., top lid closing CW into fixed White Bottom Dome).
+    `stop_side=+1` places the stop at `[ang + 13, ang + 23]` (blocks clockwise -Z rotation of a
+    moving female part over a fixed male core, e.g., Green-3 closing CW onto Black Equator Core,
+    or blocks +Z rotation of the upside-down Coupler closing CW into Black Equator Core).
+    """
+    stop_center_offset = stop_side * (
+        0.5 * BAYONET_MALE_ARC_DEG + 1.0 + 0.5 * BAYONET_STOP_ARC_DEG
+    )
     pts = [
         (r_stop_in, z0),
         (r_chan + 0.8, z0),
@@ -443,13 +452,15 @@ def build_white_bottom_dome_ball() -> cq.Workplane:
         z1=z_top,
         arc_deg=BAYONET_FEMALE_LUG_ARC_DEG,
     )
-    # Hard rotational stops inside bayonet channel so front button always locks centered!
+    # Hard rotational stops on the -angle side so twisting the top lid 60 deg CW (-Z) closes
+    # cleanly against the stop, and twisting 60 deg CCW (+Z) opens the Nest Ball!
     shell = _add_bayonet_stop_ribs(
         shell,
         r_chan=LOWER_CHAN_R_MM,
         r_stop_in=LOWER_FLUG_IN_R_MM,
         z0=z_chan_bot,
         z1=z_top - LOWER_FLUG_H_MM,
+        stop_side=-1,
     )
     return shell
 
@@ -685,12 +696,14 @@ def build_black_equator_core_ball() -> cq.Workplane:
         bevel_bottom_45=True,
     )
 
-    # Front retaining bridge pad on -Y face (bridges locally inward to Y = -31.80)
+    # Front retaining bridge pad on -Y face (back face exactly at EQUATOR_BTN_WALL_BACK_Y_MM = -32.35)
+    pad_depth = EQUATOR_BTN_WALL_BACK_Y_MM - BEZEL_Y_SEAT_MM  # 3.25 mm (-35.60 .. -32.35)
+    pad_y_center = 0.5 * (BEZEL_Y_SEAT_MM + EQUATOR_BTN_WALL_BACK_Y_MM)
     front_pad = (
         cq.Workplane("XY")
         .workplane(offset=z_bot)
-        .center(0.0, -33.70)
-        .rect(16.8, 3.80)
+        .center(0.0, pad_y_center)
+        .rect(16.8, pad_depth)
         .extrude(2.0 * EQUATOR_HALF_H_MM)
     )
     outer_cyl = (

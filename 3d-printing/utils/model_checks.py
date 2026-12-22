@@ -488,9 +488,9 @@ def _check_nest_ball_black_plate_features(
             f"nest-ball-black-plate bezel diameter mismatch: {bezel.extents[0]:.2f} x {bezel.extents[1]:.2f} mm "
             "(expected 20.00 +/- 0.35 mm)."
         )
-    if abs(float(coupler.extents[2]) - 12.10) > 0.30:
+    if abs(float(coupler.extents[2]) - 12.00) > 0.30:
         report.errors.append(
-            f"nest-ball-black-plate coupler height mismatch: {coupler.extents[2]:.2f} mm (expected 12.10 +/- 0.30 mm)."
+            f"nest-ball-black-plate coupler height mismatch: {coupler.extents[2]:.2f} mm (expected 12.00 +/- 0.30 mm)."
         )
     if abs(float(core.extents[0]) - 73.60) > 0.35 or abs(float(core.extents[2]) - 36.20) > 0.30:
         report.errors.append(
@@ -527,10 +527,10 @@ def _check_nest_ball_white_plate_features(
     by_z = sorted(comps, key=lambda c: float(c.extents[2]))
     btn, dome = by_z
 
-    if abs(float(btn.extents[0]) - 12.60) > 0.30 or abs(float(btn.extents[2]) - 12.25) > 0.35:
+    if abs(float(btn.extents[0]) - 12.60) > 0.30 or abs(float(btn.extents[2]) - 11.70) > 0.35:
         report.errors.append(
             f"nest-ball-white-plate button dimensions mismatch: {btn.extents[0]:.2f} x {btn.extents[2]:.2f} mm "
-            "(expected 12.60 x 12.25 +/- 0.35 mm)."
+            "(expected 12.60 x 11.70 +/- 0.35 mm)."
         )
     if abs(float(dome.extents[0]) - 75.78) > 0.35 or abs(float(dome.extents[2]) - 31.10) > 0.30:
         report.errors.append(
