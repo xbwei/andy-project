@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3-Inch Openable 4-Color Nest Ball | 3D Printing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../site.css">
+  <style>
+    .model-wrap { max-width: 860px; }
+    .model-card { padding: 24px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047;
+      margin-bottom: 14px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+    .render-grid {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .render-grid img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: block;
+    }
+    .info-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    .info-list strong { color: var(--text-main); font-weight: 600; }
+    .section-heading {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      margin: 18px 0 10px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .steps-list {
+      padding-left: 20px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+    .steps-list strong { color: var(--text-main); }
+  </style>
+</head>
+<body>
+  <div class="wrap model-wrap">
+    <a class="back-link" href="../../">← Back to 3D Printing</a>
+
+    <header>
+      <h1>3-Inch Openable 4-Color Nest Ball</h1>
+      <p>A 3.0-inch (76.2 mm) Pokémon-inspired Nest Ball treasure container designed in Python CadQuery for the Bambu Lab A1 mini — prints across four single-color plates (green, yellow, white, and black) with no AMS, no supports, and zero glue.</p>
+    </header>
+
+    <main>
+      <section class="card model-card" aria-label="3-Inch Openable 4-Color Nest Ball Overview">
+        <div class="status-pill">Ready to Print · CAD &amp; STL Validated</div>
+
+        <div class="render-grid">
+          <img src="renders/render_hero_open.png" alt="Front 3/4, front button, and 60-degree twist-open container CAD renders of the 3-inch 4-color Nest Ball">
+          <img src="renders/render_exploded_plates.png" alt="Exploded 4-color zero-glue assembly stack and four single-color print plates on Z=0">
+        </div>
+
+        <div class="actions">
+          <a class="btn" href="nest_ball.py">Python CadQuery Source</a>
+          <a class="btn" href="README.md">Engineering &amp; Assembly Guide</a>
+        </div>
+
+        <ul class="info-list">
+          <li><strong>Status:</strong> <code>Ready to Print</code> — automated CadQuery geometry, zero-interference assembly/opening paths, glue-free mechanical retention, and non-repairing binary STL checks have passed. Interactive 3D STL viewer and verified downloads will be enabled after physical printing and fit verification.</li>
+          <li><strong>Outer Diameter &amp; Footprint:</strong> Exact <strong>3.00 in (76.20 mm)</strong> sphere diameter with a subtle 29.6 mm flat desk resting pad (73.2 mm closed height) so it sits cleanly on a shelf without rolling away.</li>
+          <li><strong>Four Single-Color Plates (No AMS, No Glue, No Supports):</strong>
+            <strong>Black plate</strong> (Equator Core, Opener Coupler, Front Button Bezel, ~28 g) ·
+            <strong>White plate</strong> (Hollow Bottom Dome &amp; Quarter-Turn Button, ~36 g) ·
+            <strong>Green plate</strong> (Lower Rim, Middle Band, Top Crown Cap, ~21 g) ·
+            <strong>Yellow plate</strong> (Lower &amp; Upper Nest Stripes, ~7 g) ·
+            <strong>~92 g PLA total</strong>.
+          </li>
+          <li><strong>Recommended Bambu Studio Settings:</strong> Bambu Lab A1 mini · 0.4 mm nozzle · 0.16 mm or 0.20 mm layer height · 3–4 wall loops · 15–20% Gyroid infill · <strong>Supports disabled</strong> · Print one plate per filament color.</li>
+        </ul>
+
+        <h2 class="section-heading">Zero-Glue Assembly &amp; Opener Guide</h2>
+        <ol class="steps-list">
+          <li><strong>Lock the Front Button:</strong> Seat the Black Button Bezel into the front pocket of the Black Equator Core, push the White Center Button through horizontally, and twist the button <strong>90°</strong> to lock both parts rigidly in place.</li>
+          <li><strong>Attach the Opener Coupler:</strong> Insert the Black Opener Coupler into the bottom of the Black Equator Core and twist <strong>60° clockwise</strong> until it hits the internal stop.</li>
+          <li><strong>Stack &amp; Clamp the Nest Stripes:</strong> Drop <strong>Green-1 → Yellow-1 → Green-2 → Yellow-2</strong> down onto the Black Equator Core cone, then twist the <strong>Green-3 Crown Cap 60° clockwise</strong> onto the top bayonet to clamp all four stripes tight with zero glue.</li>
+          <li><strong>Twist Open &amp; Shut:</strong> Seat the finished top dome onto the White Bottom Dome and twist <strong>60° clockwise</strong> until it stops with the button centered. Twist <strong>60° counterclockwise</strong> anytime to open your treasure container!</li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>
+      <p>Creative projects for learning and sharing.</p>
+    </footer>
+  </div>
+</body>
+</html>

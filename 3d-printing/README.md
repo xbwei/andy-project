@@ -8,7 +8,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 - [`requirements.txt`](./requirements.txt): Pinned Python dependencies (`cadquery`, `trimesh`, `numpy`, `scipy`) for reproducible local and CI validation.
 - [`stl-viewer.js`](./stl-viewer.js): Simple, reusable zero-dependency 3D STL viewer (WebGL with Canvas 2D fallback) supporting drag rotation, scroll/pinch/button zoom, and reset.
 - [`utils/stl_validation.py`](./utils/stl_validation.py): Shared non-repairing binary STL validator and mesh probe library (integrity, finite vertices, watertightness, manifold edges, winding, degenerate faces, component splitting, dimensions, CAD-to-STL volume match, build-volume/bed checks, Z-slice loops, multi-angle helical thread phase probing, and full SHA-256 / PR head SHA / tested checkout SHA summaries).
-- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`, `core2-companion-blue-head`, `core2-companion-white-base`, `core2-companion-assembly`) auto-selected or explicitly invoked via `--profile`.
+- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`, `core2-companion-blue-head`, `core2-companion-white-base`, `core2-companion-assembly`, `nest-ball-black-plate`, `nest-ball-white-plate`, `nest-ball-green-plate`, `nest-ball-yellow-plate`, `nest-ball-assembly`) auto-selected or explicitly invoked via `--profile`.
 - [`examples/storage-bin/`](./examples/storage-bin/):
   - `storage_bin.py`: Parametric CadQuery script for the 140 × 100 × 90 mm open-top storage bin.
   - `storage_bin.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
@@ -27,7 +27,12 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `core2_companion_blue_head.stl`, `core2_companion_white_base.stl`, `core2_companion_assembly.stl`: Verified binary STL meshes for both printable parts and the assembled 3D pose (`Printed ✓` on the Bambu Lab A1 mini, no supports, no AMS).
   - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle renders generated directly from the exported STLs.
   - `README.md` & `index.html`: Engineering tolerance & clearance documentation, verified Bambu Studio print log, Known Limitations, interactive 3D STL viewer, and STL download links.
-- [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`, `test_core2_companion.py`).
+- [`examples/nest-ball/`](./examples/nest-ball/):
+  - `nest_ball.py`: Parametric CadQuery script for the 3.0-inch (76.2 mm) openable 4-color Pokémon Nest Ball treasure container (~92 g PLA across 4 single-color plates, no AMS, no supports, zero glue, 60° twist-open bayonet).
+  - `nest_ball_black_plate.stl`, `nest_ball_white_plate.stl`, `nest_ball_green_plate.stl`, `nest_ball_yellow_plate.stl`, `nest_ball_assembly.stl`: Validated binary STL meshes for all four color plates and the 10-part assembled reference pose (`Ready to Print`).
+  - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle, open-container, exploded-stack, and 4-plate bed renders.
+  - `README.md` & `index.html`: Zero-glue assembly guide, tolerance table, recommended Bambu Studio settings, and CAD/STL reference showcase (`Ready to Print`).
+- [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`, `test_core2_companion.py`, `test_nest_ball.py`).
 
 ## Four-Stage Validation Workflow
 
@@ -75,6 +80,7 @@ uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/merry-christmas/merry_christmas.py --check
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/phone-stand/phone_stand.py --check
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/core2-companion/core2_companion.py --check
+uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/nest-ball/nest_ball.py --check
 
 # Stage 1 & 2 — Run all automated CadQuery, exported STL, and negative regression tests:
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python -m unittest discover -s 3d-printing/tests -v
@@ -87,6 +93,11 @@ uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-
   3d-printing/examples/core2-companion/core2_companion_blue_head.stl \
   3d-printing/examples/core2-companion/core2_companion_white_base.stl \
   3d-printing/examples/core2-companion/core2_companion_assembly.stl \
+  3d-printing/examples/nest-ball/nest_ball_black_plate.stl \
+  3d-printing/examples/nest-ball/nest_ball_white_plate.stl \
+  3d-printing/examples/nest-ball/nest_ball_green_plate.stl \
+  3d-printing/examples/nest-ball/nest_ball_yellow_plate.stl \
+  3d-printing/examples/nest-ball/nest_ball_assembly.stl \
   --profile auto
 
 # Export and validate a temporary local single-part reprint with model-specific feature checks (ignored by Git):
