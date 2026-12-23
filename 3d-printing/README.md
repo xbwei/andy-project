@@ -28,10 +28,10 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle renders generated directly from the exported STLs.
   - `README.md` & `index.html`: Engineering tolerance & clearance documentation, verified Bambu Studio print log, Known Limitations, interactive 3D STL viewer, and STL download links.
 - [`examples/nest-ball/`](./examples/nest-ball/):
-  - `nest_ball.py`: Parametric CadQuery script for the 3.0-inch (76.2 mm) openable 4-color Pokémon Nest Ball treasure container (~92 g PLA across 4 single-color plates, no AMS, no supports, zero glue, 60° twist-open bayonet).
-  - `nest_ball_black_plate.stl`, `nest_ball_white_plate.stl`, `nest_ball_green_plate.stl`, `nest_ball_yellow_plate.stl`, `nest_ball_assembly.stl`: Validated binary STL meshes for all four color plates and the 10-part assembled reference pose (`Ready to Print`).
-  - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle, open-container, exploded-stack, and 4-plate bed renders.
-  - `README.md` & `index.html`: Zero-glue assembly guide, tolerance table, recommended Bambu Studio settings, and CAD/STL reference showcase (`Ready to Print`).
+  - `nest_ball.py`: Parametric CadQuery script for the 3.0-inch (76.2 mm) openable 4-color Pokémon Nest Ball treasure container (~95 g PLA across 4 single-color plates, no AMS, no supports, zero glue, 60° helical-wedge twist-open bayonet).
+  - `nest_ball_black_plate.stl`, `nest_ball_white_plate.stl`, `nest_ball_green_plate.stl`, `nest_ball_yellow_plate.stl`, `nest_ball_assembly.stl`: Verified binary STL meshes for all four single-color plates (Black 2, White 2, Green 4 including the high-contrast Green Dual-Wedge Opener Coupler, Yellow 2) and the 10-part assembled reference pose (`Printed ✓` on the Bambu Lab A1 mini).
+  - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle, open-container, 4-step assembly guide, exploded-stack, and 4-plate bed renders.
+  - `README.md` & `index.html`: Zero-glue 4-step visual assembly guide, tolerance table, verified Bambu Studio print log, interactive 3D STL viewer, and STL download links (`Printed ✓`).
 - [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`, `test_core2_companion.py`, `test_nest_ball.py`).
 
 ## Four-Stage Validation Workflow
@@ -167,6 +167,21 @@ Successfully printed in two colors (two separate plates, no AMS) and physically 
 - **Supports**: Disabled (both parts printed support-free)
 - **Model dimensions**: Blue Helmet `68.00 × 67.96 × 26.80 mm` · White Base `58.00 × 44.30 × 26.53 mm` · Assembled `68.0 × 44.3 × 87.9 mm` (13° upward tilt)
 - **Outcome & Known Limitations**: Both parts printed cleanly without supports or AMS and assembled with the M5Stack Core2 for AWS; accepted by the Owner as official V1. Known limitation: Core2 has some front-to-back play inside the enclosure and the rear retention geometry has room for optimization in a future revision (accepted as-is for V1). Individual port, button, acoustic, and touch ergonomics remain CAD/STL-verified only (not separately logged as physically tested).
+
+### Model 5: 3-Inch Openable 4-Color Pokémon Nest Ball (`examples/nest-ball/`)
+
+Successfully printed across four single-color PLA plates (no AMS, no supports, zero glue) and physically assembled on the Bambu Lab A1 mini:
+
+- **Printer**: Bambu Lab A1 mini (180 × 180 × 180 mm build volume) · Textured PEI plate
+- **Nozzle**: 0.4 mm Standard
+- **Filament**: Generic PLA in White, Black, Green, and Yellow (one color per plate; no AMS)
+- **Slicer**: Bambu Studio (`0.20mm Standard @BBL A1M`, 4 wall loops, 20% Gyroid infill, Supports disabled, Auto brim)
+  - **White Plate** (`nest_ball_white_plate.stl`, 2 parts): **34.16 g** (11.27 m), **57m 3s** print (`1h 5m` total)
+  - **Yellow Plate** (`nest_ball_yellow_plate.stl`, 2 parts): **6.99 g** (2.34 m), **13m 40s** print (`20m 5s` total)
+  - **Green Upgrade Reprint** (Thick-Sealed Green-3 Crown Cap + Green Dual-Wedge Opener Coupler): **16.32 g** (5.47 m), **31m 43s** print (`38m 30s` total)
+  - **Black Core + Bezel & Green-1/2 Rings**: Printed at the same settings (initial 3-part black plate sliced at 26.88 g, 46m 11s; published STLs move the Dual-Wedge Coupler onto the 4-part Green plate for high visual contrast during assembly while staying 100% hidden when closed).
+- **Model dimensions**: Exact 3.00 in (76.20 mm) sphere diameter, 73.2 mm closed height with a 29.6 mm flat desk resting pad (10 rigid interlocking parts across 4 plates: Black 2, White 2, Green 4, Yellow 2).
+- **Outcome & Refinements**: Physically verified flush helical-wedge clamping, completely sealed thick Green-3 crown top, button-keyed coupler retention, and smooth 60° twist-open/close container action. Published STLs incorporate the high-contrast Green Dual-Wedge Opener Coupler placement and a widened 45° front keyhole V-flare (`0.44 mm` clearance through the full `0° → 90°` button quarter-turn).
 
 ## Print Safety Checklist
 

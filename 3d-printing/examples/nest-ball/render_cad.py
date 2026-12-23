@@ -37,7 +37,7 @@ BG_RGB = np.array([0.95, 0.965, 0.975])  # Clean light studio backdrop
 PART_COLORS: dict[str, np.ndarray] = {
     "white_bottom_dome": COLOR_WHITE_PLA,
     "white_button": COLOR_WHITE_PLA,
-    "black_opener_coupler": COLOR_BLACK_PLA,
+    "green_opener_coupler": COLOR_GREEN_PLA,
     "black_equator_core": COLOR_BLACK_PLA,
     "black_button_bezel": COLOR_BLACK_PLA,
     "green_1": COLOR_GREEN_PLA,
@@ -234,7 +234,7 @@ def render_all() -> list[Path]:
     # Exploded 4-color zero-glue stack pose
     exploded_offsets = {
         "white_bottom_dome": (0.0, 0.0, -28.0),
-        "black_opener_coupler": (0.0, 0.0, -14.0),
+        "green_opener_coupler": (0.0, 0.0, -14.0),
         "black_equator_core": (0.0, 0.0, 0.0),
         "black_button_bezel": (0.0, -16.0, 0.0),
         "white_button": (0.0, -30.0, 0.0),
@@ -329,7 +329,7 @@ def render_all() -> list[Path]:
                     target=(0.0, -4.0, 56.0),
                     cam_dist=460.0,
                 ),
-                "Exploded 4-Color Stack (Zero Glue, Rigid Twist-Locks)",
+                "Exploded 4-Color Stack (High-Contrast Green Inner Coupler)",
             ),
             (
                 _rasterize_scene(
@@ -339,15 +339,108 @@ def render_all() -> list[Path]:
                     cam_azim_deg=-75,
                     cam_elev_deg=44,
                     target=(0.0, 0.0, 12.0),
-                    cam_dist=800.0,
+                    cam_dist=830.0,
                 ),
-                "4 Single-Color Plates on Z = 0 (Black, White, Green, Yellow — No AMS, No Supports)",
+                "4 Single-Color Plates on Z = 0 (Black 2, White 2, Green 4, Yellow 2)",
             ),
         ],
         "Zero-Glue Stack-and-Clamp Assembly & 4 Single-Color Print Plates (Actual Exported STLs)",
         RENDERS_DIR / "render_exploded_plates.png",
     )
     saved.append(p2)
+
+    # 3. 4-Step Visual Assembly Guide (Rendered directly from exact CadQuery solids!)
+    core_ball = nb.build_black_equator_core_ball()
+    coupler_ball = nb.build_green_opener_coupler_ball()
+    bezel_ball = nb.build_black_button_bezel_ball()
+    btn_unlocked = nb.build_white_button_ball(unlocked_orientation=True)
+    btn_locked = nb.build_white_button_ball(unlocked_orientation=False)
+
+    # Step 1: Flip Black Equator Core upside-down; drop Green Coupler (notched end DOWN!) in & twist 60 deg CW
+    core_up = core_ball.rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 180.0)
+    cpl_up = coupler_ball.rotate((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 180.0).translate((0.0, 0.0, 24.0))
+    step1_scene = [
+        (_cq_to_trimesh(core_up), COLOR_BLACK_PLA),
+        (_cq_to_trimesh(cpl_up), COLOR_GREEN_PLA),
+    ]
+
+    # Step 2: Seat Black Bezel & push White Button horizontally through into Green Coupler, then turn 90 deg
+    step2_scene = [
+        (_cq_to_trimesh(core_ball), COLOR_BLACK_PLA),
+        (_cq_to_trimesh(coupler_ball), COLOR_GREEN_PLA),
+        (_cq_to_trimesh(bezel_ball.translate((0.0, -12.0, 0.0))), COLOR_BLACK_PLA),
+        (_cq_to_trimesh(btn_unlocked.translate((0.0, -28.0, 0.0))), COLOR_WHITE_PLA),
+    ]
+
+    # Step 3: Stack Green-1 -> Yellow-1 -> Green-2 -> Yellow-2 onto Black Core cone & twist Green-3 Crown 60 deg CW
+    step3_scene = [
+        (_cq_to_trimesh(core_ball), COLOR_BLACK_PLA),
+        (_cq_to_trimesh(coupler_ball), COLOR_GREEN_PLA),
+        (_cq_to_trimesh(bezel_ball), COLOR_BLACK_PLA),
+        (_cq_to_trimesh(btn_locked), COLOR_WHITE_PLA),
+        (_cq_to_trimesh(nb.build_stacking_ring_ball("green_1").translate((0.0, 0.0, 6.0))), COLOR_GREEN_PLA),
+        (_cq_to_trimesh(nb.build_stacking_ring_ball("yellow_1").translate((0.0, 0.0, 14.0))), COLOR_YELLOW_PLA),
+        (_cq_to_trimesh(nb.build_stacking_ring_ball("green_2").translate((0.0, 0.0, 22.0))), COLOR_GREEN_PLA),
+        (_cq_to_trimesh(nb.build_stacking_ring_ball("yellow_2").translate((0.0, 0.0, 30.0))), COLOR_YELLOW_PLA),
+        (_cq_to_trimesh(nb.build_green_crown_cap_ball().translate((0.0, 0.0, 42.0))), COLOR_GREEN_PLA),
+    ]
+
+    # Step 4: Seat assembled top onto White Bottom Dome and twist 60 deg CW to lock (60 deg CCW to open)
+    p3 = _compose_plate(
+        [
+            (
+                _rasterize_scene(
+                    step1_scene,
+                    width=420,
+                    height=440,
+                    cam_azim_deg=-118,
+                    cam_elev_deg=26,
+                    target=(0.0, 0.0, 4.0),
+                    cam_dist=250.0,
+                ),
+                "Step 1: Green Coupler In (Twist 60° CW)",
+            ),
+            (
+                _rasterize_scene(
+                    step2_scene,
+                    width=420,
+                    height=440,
+                    cam_azim_deg=-124,
+                    cam_elev_deg=18,
+                    target=(0.0, -14.0, 6.0),
+                    cam_dist=260.0,
+                ),
+                "Step 2: Bezel + Button (Turn 90°)",
+            ),
+            (
+                _rasterize_scene(
+                    step3_scene,
+                    width=420,
+                    height=440,
+                    cam_azim_deg=-124,
+                    cam_elev_deg=22,
+                    target=(0.0, 0.0, 32.0),
+                    cam_dist=320.0,
+                ),
+                "Step 3: Stack Stripes + Crown 60° CW",
+            ),
+            (
+                _rasterize_scene(
+                    open_scene,
+                    width=420,
+                    height=440,
+                    cam_azim_deg=-120,
+                    cam_elev_deg=22,
+                    target=(0.0, 0.0, 50.0),
+                    cam_dist=310.0,
+                ),
+                "Step 4: White Bowl (CW Lock / CCW Open)",
+            ),
+        ],
+        "4-Step Zero-Glue Assembly Guide (High-Contrast Green Inner Coupler)",
+        RENDERS_DIR / "render_assembly_steps.png",
+    )
+    saved.append(p3)
 
     return saved
 

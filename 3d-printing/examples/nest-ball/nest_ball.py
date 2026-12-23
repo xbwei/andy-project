@@ -6,16 +6,17 @@ container designed for the Bambu Lab A1 mini (0.4 mm nozzle, PLA):
 - Exact 3.000 in (76.20 mm) outer sphere diameter with a subtle flat bottom resting pad
   so the ball sits stably on a desk without rolling away.
 - Prints across 4 single-color plates (zero AMS, zero filament swaps per plate):
-  1. Black plate (`nest_ball_black_plate.stl`, 3 parts):
+  1. Black plate (`nest_ball_black_plate.stl`, 2 parts):
      - Black Equator Core (recessed equator band + 44 deg hollow inner clamp dome + top bayonet)
-     - Black Opener Coupler (double-ended bayonet skirt locked into the equator core)
      - Black Button Bezel (crisp circular front button ring printed flat on the bed)
   2. White plate (`nest_ball_white_plate.stl`, 2 parts):
      - White Bottom Dome (unbroken hollow treasure container with twist-open bayonet & flat desk pad)
      - White Center Button (concentric ring detail + rigid 90 deg quarter-turn T-key lock)
-  3. Green plate (`nest_ball_green_plate.stl`, 3 parts):
-     - Green-1 Lower Rim, Green-2 Middle Band, Green-3 Top Crown Cap (twists onto the
-       Black Core Dome bayonet to clamp all top stripe rings tightly with zero glue)
+  3. Green plate (`nest_ball_green_plate.stl`, 4 parts):
+     - Green-1 Lower Rim, Green-2 Middle Band, Thick-Sealed Helical-Wedge Green-3 Top Crown Cap
+       (twists onto the Black Core Dome bayonet to clamp all top stripe rings tightly with zero glue)
+     - Green Dual-Wedge Opener Coupler (double-ended helical bayonet skirt locked inside the Black
+       Equator Core — printed in green for high visual contrast during assembly, 100% hidden when closed)
   4. Yellow plate (`nest_ball_yellow_plate.stl`, 2 parts):
      - Yellow-1 Lower Nest Stripe, Yellow-2 Upper Nest Stripe (iconic Pokemon Nest Ball
        yellow bands captured concentrically between the green tiers)
@@ -642,13 +643,15 @@ def build_black_button_bezel_ball() -> cq.Workplane:
     )
 
 
-def build_black_opener_coupler_ball() -> cq.Workplane:
-    """Build Dual-Wedge Opener Coupler in assembled ball frame (Z_ball in [-9.35, +2.65]).
+def build_green_opener_coupler_ball() -> cq.Workplane:
+    """Build Green Dual-Wedge Opener Coupler in assembled ball frame (Z_ball in [-9.35, +2.65]).
 
-    Features helical wedge ramps on both top and bottom bayonet lugs so twisting 60 deg CW
-    actively clamps the White Bottom Dome and Black Equator Core flush together, plus a
-    print-safe keyhole front notch that clears horizontal button insertion and keys the
-    locked vertical button stem against rotation.
+    Printed on the Green plate for high visual contrast inside the Black Equator Core during
+    assembly (100% hidden when the Nest Ball is closed). Features helical wedge ramps on both
+    top and bottom bayonet lugs so twisting 60 deg CW actively clamps the White Bottom Dome
+    and Black Equator Core flush together, plus a print-safe 45 deg V-flare keyhole front notch
+    that provides >= 0.43 mm clearance through the entire 0 -> 90 deg button rotation sweep while
+    tightly keying the locked vertical button ear against coupler rotation.
     """
     validate_parameters()
     z0 = COUPLER_Z_BOT_MM  # -9.35 mm
@@ -709,19 +712,21 @@ def build_black_opener_coupler_ball() -> cq.Workplane:
             _make_helical_wedge_sector(top_wedge_profile, BAYONET_MALE_ARC_DEG, ang, segments=6)
         )
 
-    # 3. Print-safe front keyhole anti-rotation notch on -Y face (0 deg overhang!):
-    #    - Lower Z in [-4.20, -3.75]: narrow 4.20 mm key slot locking the vertical 3.20 mm button ear
-    #    - Z in [-3.75, -1.65]: 45 deg V-flare widening smoothly from 4.20 mm -> 8.40 mm
-    #    - Upper Z in [-1.65, +3.20]: 8.40 mm open window clearing horizontal 7.60 mm button insertion!
+    # 3. Print-safe front keyhole anti-rotation notch on -Y face (exact 45 deg V-flare, 0 deg bad overhang!):
+    #    - Lower Z in [-4.55, -4.35]: 4.20 mm floor pocket (4.80 mm solid wall remains below to Z=-9.35)
+    #    - Z in [-4.35, -1.85]: exact 45 deg V-flare widening from 4.20 -> 9.20 mm (|X|-Z = 6.45 mm,
+    #      giving 0.438 mm radial clearance for the 4.123 mm T-key corner across the full 0..90 deg twist,
+    #      while still keying the locked vertical button ear within +-2 deg against coupler rotation!)
+    #    - Upper Z in [-1.85, +3.20]: 9.20 mm open window clearing horizontal 7.60 mm button insertion!
     notch_pts = [
-        (-2.10, -4.20),
-        (2.10, -4.20),
-        (2.10, -3.75),
-        (4.20, -1.65),
-        (4.20, z1 + 1.0),
-        (-4.20, z1 + 1.0),
-        (-4.20, -1.65),
-        (-2.10, -3.75),
+        (-2.10, -4.55),
+        (2.10, -4.55),
+        (2.10, -4.35),
+        (4.60, -1.85),
+        (4.60, z1 + 1.0),
+        (-4.60, z1 + 1.0),
+        (-4.60, -1.85),
+        (-2.10, -4.35),
     ]
     # Workplane("XZ") normal points -Y -> offset=+24.0 places plane at Y=-24.0, extrude(+12.0) goes to Y=-36.0
     notch = (
@@ -732,6 +737,10 @@ def build_black_opener_coupler_ball() -> cq.Workplane:
         .extrude(12.0)
     )
     return tube.cut(notch)
+
+
+# Backward-compatible alias for earlier callers/tests
+build_black_opener_coupler_ball = build_green_opener_coupler_ball
 
 
 def build_black_equator_core_ball() -> cq.Workplane:
@@ -995,8 +1004,11 @@ def build_black_equator_core_print() -> cq.Workplane:
     return _place_on_bed(build_black_equator_core_ball())
 
 
-def build_black_opener_coupler_print() -> cq.Workplane:
-    return _place_on_bed(build_black_opener_coupler_ball())
+def build_green_opener_coupler_print() -> cq.Workplane:
+    return _place_on_bed(build_green_opener_coupler_ball())
+
+
+build_black_opener_coupler_print = build_green_opener_coupler_print
 
 
 def build_green_1_print() -> cq.Workplane:
@@ -1030,11 +1042,10 @@ def _combine_plate(parts: list[cq.Workplane]) -> cq.Workplane:
 
 
 def build_black_plate() -> cq.Workplane:
-    """Plate 1 (Black PLA): Equator Core + Opener Coupler + Front Button Bezel (3 parts)."""
-    core = _place_on_bed(build_black_equator_core_print(), dx=-42.0, dy=0.0)
-    coupler = _place_on_bed(build_black_opener_coupler_print(), dx=38.0, dy=-12.0)
-    bezel = _place_on_bed(build_black_button_bezel_print(), dx=38.0, dy=40.0)
-    return _combine_plate([core, coupler, bezel])
+    """Plate 1 (Black PLA): Equator Core + Front Button Bezel (2 parts)."""
+    core = _place_on_bed(build_black_equator_core_print(), dx=-14.0, dy=0.0)
+    bezel = _place_on_bed(build_black_button_bezel_print(), dx=44.0, dy=0.0)
+    return _combine_plate([core, bezel])
 
 
 def build_white_plate() -> cq.Workplane:
@@ -1045,11 +1056,12 @@ def build_white_plate() -> cq.Workplane:
 
 
 def build_green_plate() -> cq.Workplane:
-    """Plate 3 (Green PLA): Lower Rim + Middle Band + Top Crown Cap (3 parts)."""
-    g1 = _place_on_bed(build_green_1_print(), dx=-42.0, dy=0.0)
-    g2 = _place_on_bed(build_green_2_print(), dx=42.0, dy=-26.0)
-    g3 = _place_on_bed(build_green_3_print(), dx=42.0, dy=40.0)
-    return _combine_plate([g1, g2, g3])
+    """Plate 3 (Green PLA): Lower Rim + Middle Band + Top Crown Cap + Dual-Wedge Opener Coupler (4 parts)."""
+    g1 = _place_on_bed(build_green_1_print(), dx=-42.0, dy=-40.0)
+    g2 = _place_on_bed(build_green_2_print(), dx=42.0, dy=-40.0)
+    g3 = _place_on_bed(build_green_3_print(), dx=-42.0, dy=38.0)
+    coupler = _place_on_bed(build_green_opener_coupler_print(), dx=42.0, dy=38.0)
+    return _combine_plate([g1, g2, g3, coupler])
 
 
 def build_yellow_plate() -> cq.Workplane:
@@ -1082,7 +1094,7 @@ def build_assembled_parts(*, open_lift_mm: float = 0.0, open_twist_deg: float = 
 
     return {
         "white_bottom_dome": build_white_bottom_dome_ball().translate((0.0, 0.0, z_shift)),
-        "black_opener_coupler": shift_top(build_black_opener_coupler_ball()),
+        "green_opener_coupler": shift_top(build_green_opener_coupler_ball()),
         "black_equator_core": shift_top(build_black_equator_core_ball()),
         "black_button_bezel": shift_top(build_black_button_bezel_ball()),
         "white_button": shift_top(build_white_button_ball()),
@@ -1101,7 +1113,7 @@ def build_assembly_model() -> cq.Workplane:
     # in non-repairing STL connected-component validation (matching Core2 Companion convention).
     nudge: dict[str, tuple[float, float, float]] = {
         "white_bottom_dome": (0.0, 0.0, 0.0),
-        "black_opener_coupler": (0.0, 0.0, 0.0),
+        "green_opener_coupler": (0.0, 0.0, 0.0),
         "black_equator_core": (0.0, 0.0, 0.05),
         "black_button_bezel": (0.0, -0.05, 0.05),
         "white_button": (0.0, -0.10, 0.05),

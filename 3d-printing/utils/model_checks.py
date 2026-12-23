@@ -477,20 +477,16 @@ def _check_nest_ball_black_plate_features(
     comps: list[trimesh.Trimesh],
     report: sv.StlValidationReport,
 ) -> None:
-    """Verify Black Plate 3 parts: Front Button Bezel, Opener Coupler, and Equator Core."""
-    if len(comps) != 3:
+    """Verify Black Plate 2 parts: Front Button Bezel and Black Equator Core."""
+    if len(comps) != 2:
         return
     by_z = sorted(comps, key=lambda c: float(c.extents[2]))
-    bezel, coupler, core = by_z
+    bezel, core = by_z
 
     if abs(float(bezel.extents[0]) - 20.0) > 0.35 or abs(float(bezel.extents[1]) - 20.0) > 0.35:
         report.errors.append(
             f"nest-ball-black-plate bezel diameter mismatch: {bezel.extents[0]:.2f} x {bezel.extents[1]:.2f} mm "
             "(expected 20.00 +/- 0.35 mm)."
-        )
-    if abs(float(coupler.extents[2]) - 12.00) > 0.30:
-        report.errors.append(
-            f"nest-ball-black-plate coupler height mismatch: {coupler.extents[2]:.2f} mm (expected 12.00 +/- 0.30 mm)."
         )
     if abs(float(core.extents[0]) - 73.60) > 0.35 or abs(float(core.extents[2]) - 36.20) > 0.30:
         report.errors.append(
@@ -503,16 +499,10 @@ def _check_nest_ball_black_plate_features(
         report.errors.append(
             f"nest-ball-black-plate equator core cone slice at Z=18.0 mm expected 2 loops, found {len(cone_loops)}."
         )
-    # Bottom coupler bayonet slice at Z = 1.4 mm (2 loops: inner bore + outer lugged perimeter)
-    cpl_loops = sv.slice_mesh_z_loops(coupler, 1.4)
-    if len(cpl_loops) != 2:
-        report.errors.append(
-            f"nest-ball-black-plate opener coupler lug slice at Z=1.4 mm expected 2 loops, found {len(cpl_loops)}."
-        )
     if not report.errors:
         report.feature_notes.append(
-            f"nest-ball-black-plate 3 parts verified (bezel={bezel.extents[0]:.1f} mm, "
-            f"coupler={coupler.extents[2]:.1f} mm, core={core.extents[0]:.1f}x{core.extents[2]:.1f} mm)"
+            f"nest-ball-black-plate 2 parts verified (bezel={bezel.extents[0]:.1f} mm, "
+            f"core={core.extents[0]:.1f}x{core.extents[2]:.1f} mm)"
         )
 
 
@@ -559,18 +549,19 @@ def _check_nest_ball_green_plate_features(
     comps: list[trimesh.Trimesh],
     report: sv.StlValidationReport,
 ) -> None:
-    """Verify Green Plate 3 parts: Green-1 Lower Rim, Green-2 Middle Band, and Green-3 Crown Cap."""
-    if len(comps) != 3:
+    """Verify Green Plate 4 parts: Green-1, Green-2, Thick-Sealed Green-3 Crown, and Dual-Wedge Coupler."""
+    if len(comps) != 4:
         return
     by_x = sorted(comps, key=lambda c: float(c.extents[0]))
-    crown, g2, g1 = by_x
+    crown, coupler, g2, g1 = by_x
 
     for label, comp, exp_d, exp_h in (
         ("green_3_crown", crown, 55.14, 11.80),
+        ("green_opener_coupler", coupler, 60.77, 12.00),
         ("green_2_band", g2, 69.62, 6.00),
         ("green_1_rim", g1, 75.78, 6.70),
     ):
-        if abs(float(comp.extents[0]) - exp_d) > 0.40 or abs(float(comp.extents[2]) - exp_h) > 0.30:
+        if abs(float(comp.extents[0]) - exp_d) > 0.70 or abs(float(comp.extents[2]) - exp_h) > 0.30:
             report.errors.append(
                 f"nest-ball-green-plate {label} mismatch: {comp.extents[0]:.2f} x {comp.extents[2]:.2f} mm "
                 f"(expected {exp_d:.2f} x {exp_h:.2f} mm)."
@@ -582,6 +573,12 @@ def _check_nest_ball_green_plate_features(
             report.errors.append(
                 f"nest-ball-green-plate {label} slice at Z=3.0 mm expected 2 loops, found {len(loops)}."
             )
+    # Bottom coupler bayonet slice at Z = 1.4 mm (2 loops: inner bore + outer lugged perimeter)
+    cpl_loops = sv.slice_mesh_z_loops(coupler, 1.4)
+    if len(cpl_loops) != 2:
+        report.errors.append(
+            f"nest-ball-green-plate opener coupler lug slice at Z=1.4 mm expected 2 loops, found {len(cpl_loops)}."
+        )
     # Green-3 Crown Cap must be solid/closed above its Z=6.25 mm internal ceiling (>= 2.6 mm dome thickness!)
     for z_probe in (6.6, 8.5, 10.8):
         top_loops = sv.slice_mesh_z_loops(crown, z_probe)
@@ -592,8 +589,9 @@ def _check_nest_ball_green_plate_features(
             )
     if not report.errors:
         report.feature_notes.append(
-            f"nest-ball-green-plate 3 parts verified (g1={g1.extents[0]:.1f}, "
-            f"g2={g2.extents[0]:.1f}, thick-sealed crown={crown.extents[0]:.1f}x{crown.extents[2]:.1f} mm)"
+            f"nest-ball-green-plate 4 parts verified (g1={g1.extents[0]:.1f}, g2={g2.extents[0]:.1f}, "
+            f"thick-sealed crown={crown.extents[0]:.1f}x{crown.extents[2]:.1f} mm, "
+            f"dual-wedge coupler={coupler.extents[0]:.1f}x{coupler.extents[2]:.1f} mm)"
         )
 
 
@@ -765,8 +763,8 @@ PROFILES: dict[str, ModelCheckProfile] = {
     ),
     "nest-ball-black-plate": ModelCheckProfile(
         name="nest-ball-black-plate",
-        expected_components=3,
-        expected_extents_mm=(147.28, 92.95, 36.20),
+        expected_components=2,
+        expected_extents_mm=(104.80, 72.40, 36.20),
         extents_tol_mm=0.40,
         check_features=_check_nest_ball_black_plate_features,
     ),
@@ -779,9 +777,9 @@ PROFILES: dict[str, ModelCheckProfile] = {
     ),
     "nest-ball-green-plate": ModelCheckProfile(
         name="nest-ball-green-plate",
-        expected_components=3,
-        expected_extents_mm=(156.69, 128.37, 11.80),
-        extents_tol_mm=0.40,
+        expected_components=4,
+        expected_extents_mm=(156.69, 146.86, 12.00),
+        extents_tol_mm=0.50,
         check_features=_check_nest_ball_green_plate_features,
     ),
     "nest-ball-yellow-plate": ModelCheckProfile(

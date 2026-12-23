@@ -50,9 +50,9 @@ class NestBallTests(unittest.TestCase):
     def test_four_color_plates_validity_bed_contact_and_build_volume(self) -> None:
         """All 4 single-color plates must be valid solids flat on Z=0 within A1 mini limits."""
         plate_specs = [
-            ("black_plate", self.black_plate, 3),
+            ("black_plate", self.black_plate, 2),
             ("white_plate", self.white_plate, 2),
-            ("green_plate", self.green_plate, 3),
+            ("green_plate", self.green_plate, 4),
             ("yellow_plate", self.yellow_plate, 2),
         ]
         total_g = 0.0
@@ -90,11 +90,11 @@ class NestBallTests(unittest.TestCase):
     def test_opener_twist_and_lift_assembly_paths_are_collision_free(self) -> None:
         """Verify step-by-step assembly & opening paths: coupler first, button, crown, and CCW opener."""
         core_ball = nb.build_black_equator_core_ball()
-        coupler_ball = nb.build_black_opener_coupler_ball()
+        coupler_ball = nb.build_green_opener_coupler_ball()
         bezel_ball = nb.build_black_button_bezel_ball()
         crown_ball = nb.build_green_crown_cap_ball()
 
-        # 1. Step 1: Insert Black Opener Coupler into Black Equator Core (before button!) and twist
+        # 1. Step 1: Insert Green Opener Coupler into Black Equator Core (before button!) and twist
         #    60 deg CW when viewed from below (-60 deg -> 0 deg about +Z) to lock against stop.
         for dz in (-10.0, -5.0, -2.0, 0.0):
             with self.subTest(coupler_insert_dz=dz):
@@ -108,7 +108,7 @@ class NestBallTests(unittest.TestCase):
                 self.assertLess(_overlap_volume(core_ball, cpl_rot), 1e-4)
 
         # 2. Step 2: Insert White Center Button (horizontal T-key) through Bezel, Equator Core, and
-        #    already-locked Opener Coupler front notch.
+        #    already-locked Green Opener Coupler front notch, then rotate smoothly 0 -> 90 deg.
         btn_unlocked = nb.build_white_button_ball(unlocked_orientation=True)
         for dy in (0.0, -2.5, -5.5, -9.0):
             with self.subTest(button_slide_dy=dy):
@@ -116,6 +116,12 @@ class NestBallTests(unittest.TestCase):
                 self.assertLess(_overlap_volume(bezel_ball, btn_s), 1e-4)
                 self.assertLess(_overlap_volume(core_ball, btn_s), 1e-4)
                 self.assertLess(_overlap_volume(coupler_ball, btn_s), 1e-4)
+        for btn_rot in (0.0, 15.0, 22.0, 30.0, 45.0, 60.0, 75.0, 90.0):
+            with self.subTest(button_quarter_turn_deg=btn_rot):
+                btn_r = btn_unlocked.rotate((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), btn_rot)
+                self.assertLess(_overlap_volume(bezel_ball, btn_r), 1e-4)
+                self.assertLess(_overlap_volume(core_ball, btn_r), 1e-4)
+                self.assertLess(_overlap_volume(coupler_ball, btn_r), 1e-4)
 
         # 3. Step 3: Unlock (+60 deg CCW from above) and lift Green-3 Crown Cap off Black Equator Core
         for rot_z in (0.0, 20.0, 40.0, nb.BAYONET_UNLOCK_ROT_DEG):
@@ -134,7 +140,7 @@ class NestBallTests(unittest.TestCase):
             with self.subTest(opener_twist_ccw=twist):
                 pose = nb.build_assembled_parts(open_lift_mm=0.0, open_twist_deg=twist)
                 self.assertLess(
-                    _overlap_volume(pose["white_bottom_dome"], pose["black_opener_coupler"]), 1e-4
+                    _overlap_volume(pose["white_bottom_dome"], pose["green_opener_coupler"]), 1e-4
                 )
                 self.assertLess(
                     _overlap_volume(pose["white_bottom_dome"], pose["black_button_bezel"]), 1e-4
@@ -147,7 +153,7 @@ class NestBallTests(unittest.TestCase):
                     open_lift_mm=dz, open_twist_deg=nb.BAYONET_UNLOCK_ROT_DEG
                 )
                 self.assertLess(
-                    _overlap_volume(pose["white_bottom_dome"], pose["black_opener_coupler"]), 1e-4
+                    _overlap_volume(pose["white_bottom_dome"], pose["green_opener_coupler"]), 1e-4
                 )
                 self.assertLess(
                     _overlap_volume(pose["white_bottom_dome"], pose["black_equator_core"]), 1e-4
@@ -156,7 +162,7 @@ class NestBallTests(unittest.TestCase):
     def test_positive_glue_free_mechanical_retention_on_all_joints(self) -> None:
         """Prove every joint positively locks without glue and blocks CW over-rotation."""
         wb = self.assembled["white_bottom_dome"]
-        cp = self.assembled["black_opener_coupler"]
+        cp = self.assembled["green_opener_coupler"]
         ec = self.assembled["black_equator_core"]
         bz = self.assembled["black_button_bezel"]
         bt = self.assembled["white_button"]

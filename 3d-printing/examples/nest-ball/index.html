@@ -11,52 +11,90 @@
   <style>
     .model-wrap { max-width: 860px; }
     .model-card { padding: 24px; }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      background: rgba(250, 204, 21, 0.16);
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      color: #fde047;
+    .viewer-box {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #1a2238 0%, #0b101d 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       margin-bottom: 14px;
     }
+    #stlCanvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 220px;
+      max-height: 380px;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stlCanvas:active { cursor: grabbing; }
+    .viewer-tip {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: rgba(9, 12, 21, 0.72);
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .viewer-msg {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      background: rgba(9, 12, 21, 0.85);
+      color: #fca5a5;
+      font-size: 0.9rem;
+    }
+    .viewer-msg.visible { display: flex; }
     .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
     }
+    .download-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.06);
       color: var(--text-main);
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
       text-decoration: none;
+      cursor: pointer;
     }
     .btn:hover { background: rgba(255, 255, 255, 0.12); }
     .btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
-    .render-grid {
-      display: grid;
-      gap: 14px;
-      margin-bottom: 20px;
+    .btn.is-active {
+      background: rgba(34, 197, 94, 0.24);
+      border-color: rgba(74, 222, 128, 0.65);
+      color: #dcfce7;
     }
-    .render-grid img {
-      width: 100%;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      display: block;
+    .btn-download {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
     }
+    .btn-download:hover { background: rgba(16, 185, 129, 0.28); color: #fff; }
     .info-list {
       list-style: none;
       display: grid;
@@ -81,8 +119,19 @@
       gap: 8px;
       font-size: 0.92rem;
       color: var(--text-muted);
+      margin-bottom: 16px;
     }
     .steps-list strong { color: var(--text-main); }
+    .render-grid {
+      display: grid;
+      gap: 14px;
+    }
+    .render-grid img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -95,39 +144,73 @@
     </header>
 
     <main>
-      <section class="card model-card" aria-label="3-Inch Openable 4-Color Nest Ball Overview">
-        <div class="status-pill">Ready to Print · CAD &amp; STL Validated</div>
-
-        <div class="render-grid">
-          <img src="renders/render_hero_open.png" alt="Front 3/4, front button, and 60-degree twist-open container CAD renders of the 3-inch 4-color Nest Ball">
-          <img src="renders/render_exploded_plates.png" alt="Exploded 4-color zero-glue assembly stack and four single-color print plates on Z=0">
+      <section class="card model-card" aria-label="3-Inch Openable 4-Color Nest Ball Interactive 3D Preview">
+        <div class="viewer-box">
+          <canvas
+            id="stlCanvas"
+            width="760"
+            height="380"
+            role="img"
+            aria-label="3D preview of nest_ball_assembly.stl"
+          ></canvas>
+          <div class="viewer-tip" id="viewerTip">Loading 3D model…</div>
+          <div class="viewer-msg" id="viewerError" role="alert"></div>
         </div>
 
         <div class="actions">
-          <a class="btn" href="nest_ball.py">Python CadQuery Source</a>
-          <a class="btn" href="README.md">Engineering &amp; Assembly Guide</a>
+          <div class="btn-group" role="group" aria-label="Select STL plate to preview">
+            <button type="button" class="btn is-active" data-part="assembly" aria-pressed="true">Assembled</button>
+            <button type="button" class="btn" data-part="green" aria-pressed="false">Green Plate (4)</button>
+            <button type="button" class="btn" data-part="black" aria-pressed="false">Black Plate (2)</button>
+            <button type="button" class="btn" data-part="white" aria-pressed="false">White Plate (2)</button>
+            <button type="button" class="btn" data-part="yellow" aria-pressed="false">Yellow Plate (2)</button>
+          </div>
+          <div class="btn-group" role="group" aria-label="3D camera controls">
+            <button type="button" class="btn" id="btnZoomIn">Zoom +</button>
+            <button type="button" class="btn" id="btnZoomOut">Zoom −</button>
+            <button type="button" class="btn" id="btnReset">Reset</button>
+          </div>
+        </div>
+
+        <div class="download-bar">
+          <a class="btn btn-download" href="nest_ball_green_plate.stl" download="nest_ball_green_plate.stl">⬇ Green Plate STL</a>
+          <a class="btn btn-download" href="nest_ball_black_plate.stl" download="nest_ball_black_plate.stl">⬇ Black Plate STL</a>
+          <a class="btn btn-download" href="nest_ball_white_plate.stl" download="nest_ball_white_plate.stl">⬇ White Plate STL</a>
+          <a class="btn btn-download" href="nest_ball_yellow_plate.stl" download="nest_ball_yellow_plate.stl">⬇ Yellow Plate STL</a>
+          <a class="btn btn-download" href="nest_ball_assembly.stl" download="nest_ball_assembly.stl">⬇ Assembly STL</a>
+          <a class="btn" href="nest_ball.py">Python Code</a>
+          <a class="btn" href="README.md">Engineering Guide</a>
         </div>
 
         <ul class="info-list">
-          <li><strong>Status:</strong> <code>Ready to Print</code> — automated CadQuery geometry, zero-interference assembly/opening paths, glue-free mechanical retention, and non-repairing binary STL checks have passed. Interactive 3D STL viewer and verified downloads will be enabled after physical printing and fit verification.</li>
+          <li><strong>Status:</strong> <code>Printed ✓</code> — physically printed across all four PLA colors on a Bambu Lab A1 mini and verified for flush zero-glue helical-wedge locking, solid crown sealing, and smooth 60° twist-open/close container operation.</li>
           <li><strong>Outer Diameter &amp; Footprint:</strong> Exact <strong>3.00 in (76.20 mm)</strong> sphere diameter with a subtle 29.6 mm flat desk resting pad (73.2 mm closed height) so it sits cleanly on a shelf without rolling away.</li>
           <li><strong>Four Single-Color Plates (No AMS, No Glue, No Supports):</strong>
-            <strong>Black plate</strong> (Equator Core, Opener Coupler, Front Button Bezel, ~28 g) ·
-            <strong>White plate</strong> (Hollow Bottom Dome &amp; Quarter-Turn Button, ~36 g) ·
-            <strong>Green plate</strong> (Lower Rim, Middle Band, Top Crown Cap, ~21 g) ·
-            <strong>Yellow plate</strong> (Lower &amp; Upper Nest Stripes, ~7 g) ·
-            <strong>~92 g PLA total</strong>.
+            <strong>Black plate</strong> (2 parts: Equator Core &amp; Front Button Bezel, ~20.6 g est.) ·
+            <strong>White plate</strong> (2 parts: Hollow Bottom Dome &amp; Quarter-Turn Center Button, <strong>34.16 g</strong> verified) ·
+            <strong>Green plate</strong> (4 parts: Lower Rim, Middle Band, Thick-Sealed Top Crown Cap, and High-Contrast Green Dual-Wedge Opener Coupler, ~31.3 g est.) ·
+            <strong>Yellow plate</strong> (2 parts: Lower &amp; Upper Nest Stripes, <strong>6.99 g</strong> verified).
           </li>
-          <li><strong>Recommended Bambu Studio Settings:</strong> Bambu Lab A1 mini · 0.4 mm nozzle · 0.16 mm or 0.20 mm layer height · 3–4 wall loops · 15–20% Gyroid infill · <strong>Supports disabled</strong> · Print one plate per filament color.</li>
+          <li><strong>Verified Bambu Studio Settings:</strong> Bambu Lab A1 mini · Textured PEI plate · <code>0.4 mm</code> Standard nozzle · <code>0.20mm Standard @BBL A1M</code> · <code>4</code> wall loops · <code>20% Gyroid</code> infill · <strong>Supports disabled</strong> · <code>Auto</code> brim · Generic PLA (one color per plate).</li>
+          <li><strong>Post-Print Refinement Included in Published STLs:</strong> Based on the verified build, the Dual-Wedge Opener Coupler is officially placed on the <strong>Green plate</strong> (giving clear green-against-black visual alignment during assembly while remaining 100% hidden when closed), and its 45° front keyhole V-flare is widened by <code>0.44 mm</code> for burr-free <code>0° → 90°</code> button rotation.</li>
         </ul>
 
-        <h2 class="section-heading">Zero-Glue Assembly &amp; Opener Guide</h2>
+        <h2 class="section-heading">4-Step Zero-Glue Assembly &amp; Opener Guide</h2>
+        <div class="render-grid" style="margin-bottom: 14px;">
+          <img src="renders/render_assembly_steps.png" alt="4-step zero-glue assembly guide showing the high-contrast green dual-wedge inner coupler inside the black equator core">
+        </div>
         <ol class="steps-list">
-          <li><strong>Lock the Opener Coupler First:</strong> Hold the Black Equator Core upside-down, insert the Black Opener Coupler (shorter flat-lug end facing out), and twist the coupler <strong>60° clockwise</strong> (looking into the bottom pocket) until it hits the internal stop with its front notch aligned behind the button slot.</li>
-          <li><strong>Lock the Front Button:</strong> Seat the Black Button Bezel into the front pocket of the Black Equator Core, push the White Center Button through horizontally, and twist the button <strong>90°</strong> to lock the bezel, button, and coupler rigidly in place.</li>
-          <li><strong>Stack &amp; Clamp the Nest Stripes:</strong> Drop <strong>Green-1 → Yellow-1 → Green-2 → Yellow-2</strong> down onto the Black Equator Core cone, then twist the <strong>Green-3 Crown Cap 60° clockwise</strong> (viewed from above) onto the top bayonet to clamp all four stripes tight with zero glue.</li>
-          <li><strong>Twist Open &amp; Shut:</strong> Seat the finished top dome onto the White Bottom Dome (starting 60° counterclockwise) and twist <strong>60° clockwise</strong> (viewed from above) until it stops with the button centered. Twist <strong>60° counterclockwise</strong> anytime to open your treasure container!</li>
+          <li><strong>Lock the Green Dual-Wedge Coupler First:</strong> Flip the Black Equator Core upside-down, drop the <strong>Green Opener Coupler</strong> in with its notched/sloped end facing down (flat lugs facing up), and twist the coupler <strong>60° clockwise</strong> (looking into the bottom pocket) until it clamps tight against the internal stop with its front keyhole notch aligned behind the button slot.</li>
+          <li><strong>Lock the Front Button (Double-Duty Key Pin):</strong> Seat the Black Button Bezel into the front pocket of the Black Equator Core, push the White Center Button horizontally all the way through, and twist the button's rear T-tail <strong>90°</strong> from the inside so it locks vertically behind the black wall and keys into the green coupler's slot so the coupler cannot slip.</li>
+          <li><strong>Stack &amp; Clamp the Nest Stripes:</strong> Turn the Black Equator Core right-side up, drop <strong>Green-1 → Yellow-1 → Green-2 → Yellow-2</strong> down onto the cone (each ring self-centers via its 0.7 mm spigot lip), then twist the <strong>Thick-Sealed Green-3 Crown Cap 60° clockwise</strong> (viewed from above) onto the top bayonet to clamp all four stripes tight with zero glue.</li>
+          <li><strong>Everyday Twist-Open &amp; Shut:</strong> Seat the finished top dome straight down into the White Bottom Dome's three open slots (~5 mm drop) and twist <strong>60° clockwise</strong> (viewed from above) until the helical wedge lugs clamp flush against the stops. Twist <strong>60° counterclockwise</strong> anytime and lift to open your treasure container!</li>
         </ol>
+
+        <h2 class="section-heading">Multi-Angle CAD / STL Reference Renders</h2>
+        <div class="render-grid">
+          <img src="renders/render_hero_open.png" alt="Front 3/4, front button, and 60-degree twist-open container CAD renders of the 3-inch 4-color Nest Ball">
+          <img src="renders/render_exploded_plates.png" alt="Exploded 4-color zero-glue assembly stack with green inner coupler and four single-color print plates on Z=0">
+        </div>
       </section>
     </main>
 
@@ -135,5 +218,104 @@
       <p>Creative projects for learning and sharing.</p>
     </footer>
   </div>
+
+  <script src="../../stl-viewer.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById("stlCanvas");
+      const tip = document.getElementById("viewerTip");
+      const errBox = document.getElementById("viewerError");
+      const partButtons = Array.from(document.querySelectorAll("[data-part]"));
+
+      const PARTS = {
+        assembly: {
+          stlUrl: "nest_ball_assembly.stl",
+          label: "3D preview of nest_ball_assembly.stl",
+          color: [0.30, 0.72, 0.42],
+          yaw: -0.55,
+          pitch: 0.35
+        },
+        green: {
+          stlUrl: "nest_ball_green_plate.stl",
+          label: "3D preview of nest_ball_green_plate.stl",
+          color: [0.22, 0.68, 0.34],
+          yaw: -0.45,
+          pitch: 0.72
+        },
+        black: {
+          stlUrl: "nest_ball_black_plate.stl",
+          label: "3D preview of nest_ball_black_plate.stl",
+          color: [0.34, 0.38, 0.44],
+          yaw: -0.55,
+          pitch: 0.62
+        },
+        white: {
+          stlUrl: "nest_ball_white_plate.stl",
+          label: "3D preview of nest_ball_white_plate.stl",
+          color: [0.92, 0.94, 0.97],
+          yaw: -0.55,
+          pitch: 0.58
+        },
+        yellow: {
+          stlUrl: "nest_ball_yellow_plate.stl",
+          label: "3D preview of nest_ball_yellow_plate.stl",
+          color: [0.96, 0.81, 0.24],
+          yaw: -0.45,
+          pitch: 0.72
+        }
+      };
+
+      const rect = canvas.getBoundingClientRect();
+      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : 16 / 9;
+      const initialZoom = Math.min(1.15, Math.max(0.75, aspect * 0.62));
+
+      let viewer = null;
+
+      function loadPart(partKey) {
+        const cfg = PARTS[partKey] || PARTS.assembly;
+        if (viewer) {
+          viewer.destroy();
+          viewer = null;
+        }
+        partButtons.forEach(function (btn) {
+          const active = btn.getAttribute("data-part") === partKey;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        canvas.setAttribute("aria-label", cfg.label);
+        errBox.classList.remove("visible");
+        errBox.textContent = "";
+        tip.textContent = "Loading " + cfg.stlUrl + "…";
+
+        viewer = window.StlViewer.create({
+          canvas: canvas,
+          stlUrl: cfg.stlUrl,
+          modelColor: cfg.color,
+          initialYaw: cfg.yaw,
+          initialPitch: cfg.pitch,
+          initialZoom: initialZoom,
+          onLoad: function () {
+            tip.textContent = "Drag to rotate · Scroll to zoom";
+          },
+          onError: function () {
+            tip.textContent = "";
+            errBox.textContent = "Could not preview " + cfg.stlUrl + " here. Open over HTTP/GitHub Pages or use the STL download buttons below.";
+            errBox.classList.add("visible");
+          }
+        });
+      }
+
+      partButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          loadPart(btn.getAttribute("data-part"));
+        });
+      });
+      document.getElementById("btnZoomIn").addEventListener("click", function () { if (viewer) viewer.zoomBy(1.2); });
+      document.getElementById("btnZoomOut").addEventListener("click", function () { if (viewer) viewer.zoomBy(1 / 1.2); });
+      document.getElementById("btnReset").addEventListener("click", function () { if (viewer) viewer.resetView(); });
+
+      loadPart("assembly");
+    })();
+  </script>
 </body>
 </html>
