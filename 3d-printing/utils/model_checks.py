@@ -472,6 +472,223 @@ def _check_core2_assembly_features(
         )
 
 
+def _check_nest_ball_black_plate_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify Black Plate 2 parts: Front Button Bezel and Black Equator Core."""
+    if len(comps) != 2:
+        return
+    by_z = sorted(comps, key=lambda c: float(c.extents[2]))
+    bezel, core = by_z
+
+    if abs(float(bezel.extents[0]) - 20.0) > 0.35 or abs(float(bezel.extents[1]) - 20.0) > 0.35:
+        report.errors.append(
+            f"nest-ball-black-plate bezel diameter mismatch: {bezel.extents[0]:.2f} x {bezel.extents[1]:.2f} mm "
+            "(expected 20.00 +/- 0.35 mm)."
+        )
+    if abs(float(core.extents[0]) - 73.60) > 0.35 or abs(float(core.extents[2]) - 36.20) > 0.30:
+        report.errors.append(
+            f"nest-ball-black-plate equator core size mismatch: {core.extents[0]:.2f} x {core.extents[2]:.2f} mm "
+            "(expected width 73.60 +/- 0.35 mm, height 36.20 +/- 0.30 mm)."
+        )
+    # Hollow cone check on Equator Core at Z = 18.0 mm (must have 2 concentric loops)
+    cone_loops = sv.slice_mesh_z_loops(core, 18.0)
+    if len(cone_loops) != 2:
+        report.errors.append(
+            f"nest-ball-black-plate equator core cone slice at Z=18.0 mm expected 2 loops, found {len(cone_loops)}."
+        )
+    if not report.errors:
+        report.feature_notes.append(
+            f"nest-ball-black-plate 2 parts verified (bezel={bezel.extents[0]:.1f} mm, "
+            f"core={core.extents[0]:.1f}x{core.extents[2]:.1f} mm)"
+        )
+
+
+def _check_nest_ball_white_plate_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify White Plate 2 parts: Quarter-Turn Center Button and Hollow Bottom Dome."""
+    if len(comps) != 2:
+        return
+    by_z = sorted(comps, key=lambda c: float(c.extents[2]))
+    btn, dome = by_z
+
+    if abs(float(btn.extents[0]) - 12.60) > 0.30 or abs(float(btn.extents[2]) - 11.70) > 0.35:
+        report.errors.append(
+            f"nest-ball-white-plate button dimensions mismatch: {btn.extents[0]:.2f} x {btn.extents[2]:.2f} mm "
+            "(expected 12.60 x 11.70 +/- 0.35 mm)."
+        )
+    if abs(float(dome.extents[0]) - 75.78) > 0.35 or abs(float(dome.extents[2]) - 31.10) > 0.30:
+        report.errors.append(
+            f"nest-ball-white-plate bottom dome size mismatch: {dome.extents[0]:.2f} x {dome.extents[2]:.2f} mm "
+            "(expected 75.78 x 31.10 +/- 0.35 mm)."
+        )
+    mid_loops = sv.slice_mesh_z_loops(dome, 15.0)
+    if len(mid_loops) != 2:
+        report.errors.append(
+            f"nest-ball-white-plate bottom dome cavity slice at Z=15.0 mm expected 2 loops, found {len(mid_loops)}."
+        )
+    floor_loops = sv.slice_mesh_z_loops(dome, 30.0)
+    if len(floor_loops) != 1:
+        report.errors.append(
+            f"nest-ball-white-plate bottom dome solid floor slice at Z=30.0 mm expected 1 loop, found {len(floor_loops)}."
+        )
+    if not report.errors:
+        report.feature_notes.append(
+            f"nest-ball-white-plate verified (dome={dome.extents[0]:.2f}x{dome.extents[2]:.2f} mm hollow + "
+            f"solid pad, button={btn.extents[0]:.2f}x{btn.extents[2]:.2f} mm)"
+        )
+
+
+def _check_nest_ball_green_plate_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify Green Plate 4 parts: Green-1, Green-2, Thick-Sealed Green-3 Crown, and Dual-Wedge Coupler."""
+    if len(comps) != 4:
+        return
+    by_x = sorted(comps, key=lambda c: float(c.extents[0]))
+    crown, coupler, g2, g1 = by_x
+
+    for label, comp, exp_d, exp_h in (
+        ("green_3_crown", crown, 55.14, 11.80),
+        ("green_opener_coupler", coupler, 60.77, 12.00),
+        ("green_2_band", g2, 69.62, 6.00),
+        ("green_1_rim", g1, 75.78, 6.70),
+    ):
+        if abs(float(comp.extents[0]) - exp_d) > 0.70 or abs(float(comp.extents[2]) - exp_h) > 0.30:
+            report.errors.append(
+                f"nest-ball-green-plate {label} mismatch: {comp.extents[0]:.2f} x {comp.extents[2]:.2f} mm "
+                f"(expected {exp_d:.2f} x {exp_h:.2f} mm)."
+            )
+    # Green-1 and Green-2 are open stacking rings (2 concentric loops at Z=3.0 mm)
+    for label, comp in (("green_1", g1), ("green_2", g2)):
+        loops = sv.slice_mesh_z_loops(comp, 3.0)
+        if len(loops) != 2:
+            report.errors.append(
+                f"nest-ball-green-plate {label} slice at Z=3.0 mm expected 2 loops, found {len(loops)}."
+            )
+    # Bottom coupler bayonet slice at Z = 1.4 mm (2 loops: inner bore + outer lugged perimeter)
+    cpl_loops = sv.slice_mesh_z_loops(coupler, 1.4)
+    if len(cpl_loops) != 2:
+        report.errors.append(
+            f"nest-ball-green-plate opener coupler lug slice at Z=1.4 mm expected 2 loops, found {len(cpl_loops)}."
+        )
+    # Green-3 Crown Cap must be solid/closed above its Z=6.25 mm internal ceiling (>= 2.6 mm dome thickness!)
+    for z_probe in (6.6, 8.5, 10.8):
+        top_loops = sv.slice_mesh_z_loops(crown, z_probe)
+        if len(top_loops) != 1:
+            report.errors.append(
+                f"nest-ball-green-plate crown cap slice at Z={z_probe:.1f} mm expected 1 solid loop "
+                f"(sealed crown >= 2.6 mm thick), found {len(top_loops)}."
+            )
+    if not report.errors:
+        report.feature_notes.append(
+            f"nest-ball-green-plate 4 parts verified (g1={g1.extents[0]:.1f}, g2={g2.extents[0]:.1f}, "
+            f"thick-sealed crown={crown.extents[0]:.1f}x{crown.extents[2]:.1f} mm, "
+            f"dual-wedge coupler={coupler.extents[0]:.1f}x{coupler.extents[2]:.1f} mm)"
+        )
+
+
+def _check_nest_ball_green_upgrade_reprint_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify combined 2-part upgrade reprint plate (Thick-Sealed Green-3 Crown + Dual-Wedge Coupler)."""
+    if len(comps) != 2:
+        return
+    by_x = sorted(comps, key=lambda c: float(c.extents[0]))
+    crown, coupler = by_x
+
+    if abs(float(crown.extents[0]) - 55.14) > 0.40 or abs(float(crown.extents[2]) - 11.80) > 0.30:
+        report.errors.append(
+            f"nest-ball-green-upgrade-reprint crown mismatch: {crown.extents[0]:.2f} x {crown.extents[2]:.2f} mm "
+            "(expected 55.14 x 11.80 mm)."
+        )
+    if abs(float(coupler.extents[2]) - 12.00) > 0.30:
+        report.errors.append(
+            f"nest-ball-green-upgrade-reprint coupler height mismatch: {coupler.extents[2]:.2f} mm (expected 12.00 mm)."
+        )
+    for z_probe in (6.6, 8.5, 10.8):
+        top_loops = sv.slice_mesh_z_loops(crown, z_probe)
+        if len(top_loops) != 1:
+            report.errors.append(
+                f"nest-ball-green-upgrade-reprint crown slice at Z={z_probe:.1f} mm expected 1 solid loop, "
+                f"found {len(top_loops)}."
+            )
+    cpl_loops = sv.slice_mesh_z_loops(coupler, 1.4)
+    if len(cpl_loops) != 2:
+        report.errors.append(
+            f"nest-ball-green-upgrade-reprint coupler lug slice at Z=1.4 mm expected 2 loops, found {len(cpl_loops)}."
+        )
+    if not report.errors:
+        report.feature_notes.append(
+            f"nest-ball-green-upgrade-reprint verified (thick-sealed crown={crown.extents[0]:.1f}x{crown.extents[2]:.1f} mm, "
+            f"dual-wedge coupler={coupler.extents[0]:.1f}x{coupler.extents[2]:.1f} mm)"
+        )
+
+
+def _check_nest_ball_yellow_plate_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify Yellow Plate 2 Nest Ball stripe rings (Yellow-1 & Yellow-2)."""
+    if len(comps) != 2:
+        return
+    by_x = sorted(comps, key=lambda c: float(c.extents[0]))
+    y2, y1 = by_x
+
+    for label, comp, exp_d, exp_h in (
+        ("yellow_2_stripe", y2, 63.84, 6.20),
+        ("yellow_1_stripe", y1, 73.52, 6.20),
+    ):
+        if abs(float(comp.extents[0]) - exp_d) > 0.40 or abs(float(comp.extents[2]) - exp_h) > 0.30:
+            report.errors.append(
+                f"nest-ball-yellow-plate {label} mismatch: {comp.extents[0]:.2f} x {comp.extents[2]:.2f} mm "
+                f"(expected {exp_d:.2f} x {exp_h:.2f} mm)."
+            )
+        loops = sv.slice_mesh_z_loops(comp, 3.0)
+        if len(loops) != 2:
+            report.errors.append(
+                f"nest-ball-yellow-plate {label} slice at Z=3.0 mm expected 2 concentric loops, found {len(loops)}."
+            )
+    if not report.errors:
+        report.feature_notes.append(
+            f"nest-ball-yellow-plate 2 Nest stripe rings verified (y1={y1.extents[0]:.1f} mm, y2={y2.extents[0]:.1f} mm)"
+        )
+
+
+def _check_nest_ball_assembly_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify 10-part assembled 3-inch Nest Ball rests on Z=0 and spans full closed height."""
+    if len(comps) != 10:
+        return
+    z_min = min(float(c.bounds[0][2]) for c in comps)
+    z_max = max(float(c.bounds[1][2]) for c in comps)
+    if abs(z_min) > 0.05:
+        report.errors.append(
+            f"nest-ball-assembly bottom dome does not rest on Z=0 (z_min={z_min:.3f} mm)."
+        )
+    if not (73.0 <= z_max <= 74.0):
+        report.errors.append(
+            f"nest-ball-assembly total height out of range: z_max={z_max:.2f} mm (expected 73.0..74.0 mm)."
+        )
+    if not report.errors:
+        report.feature_notes.append(
+            f"nest-ball-assembly 10-part 3-inch Nest Ball pose verified (Z=[{z_min:.2f}, {z_max:.2f}] mm)"
+        )
+
+
 PROFILES: dict[str, ModelCheckProfile] = {
     "storage-bin": ModelCheckProfile(
         name="storage-bin",
@@ -544,6 +761,49 @@ PROFILES: dict[str, ModelCheckProfile] = {
         check_features=_check_core2_assembly_features,
         require_all_components_on_bed=False,
     ),
+    "nest-ball-black-plate": ModelCheckProfile(
+        name="nest-ball-black-plate",
+        expected_components=2,
+        expected_extents_mm=(104.80, 72.40, 36.20),
+        extents_tol_mm=0.40,
+        check_features=_check_nest_ball_black_plate_features,
+    ),
+    "nest-ball-white-plate": ModelCheckProfile(
+        name="nest-ball-white-plate",
+        expected_components=2,
+        expected_extents_mm=(98.19, 75.78, 31.10),
+        extents_tol_mm=0.40,
+        check_features=_check_nest_ball_white_plate_features,
+    ),
+    "nest-ball-green-plate": ModelCheckProfile(
+        name="nest-ball-green-plate",
+        expected_components=4,
+        expected_extents_mm=(156.69, 146.86, 12.00),
+        extents_tol_mm=0.50,
+        check_features=_check_nest_ball_green_plate_features,
+    ),
+    "nest-ball-yellow-plate": ModelCheckProfile(
+        name="nest-ball-yellow-plate",
+        expected_components=2,
+        expected_extents_mm=(148.69, 73.53, 6.20),
+        extents_tol_mm=0.40,
+        check_features=_check_nest_ball_yellow_plate_features,
+    ),
+    "nest-ball-green-upgrade-reprint": ModelCheckProfile(
+        name="nest-ball-green-upgrade-reprint",
+        expected_components=2,
+        expected_extents_mm=(128.00, 62.00, 12.00),
+        extents_tol_mm=3.00,
+        check_features=_check_nest_ball_green_upgrade_reprint_features,
+    ),
+    "nest-ball-assembly": ModelCheckProfile(
+        name="nest-ball-assembly",
+        expected_components=10,
+        expected_extents_mm=(75.78, 78.49, 73.50),
+        extents_tol_mm=0.45,
+        check_features=_check_nest_ball_assembly_features,
+        require_all_components_on_bed=False,
+    ),
 }
 
 FILENAME_TO_PROFILE: dict[str, str] = {
@@ -557,6 +817,12 @@ FILENAME_TO_PROFILE: dict[str, str] = {
     "core2_companion_blue_head.stl": "core2-companion-blue-head",
     "core2_companion_white_base.stl": "core2-companion-white-base",
     "core2_companion_assembly.stl": "core2-companion-assembly",
+    "nest_ball_black_plate.stl": "nest-ball-black-plate",
+    "nest_ball_white_plate.stl": "nest-ball-white-plate",
+    "nest_ball_green_plate.stl": "nest-ball-green-plate",
+    "nest_ball_yellow_plate.stl": "nest-ball-yellow-plate",
+    "nest_ball_green_upgrade_reprint.stl": "nest-ball-green-upgrade-reprint",
+    "nest_ball_assembly.stl": "nest-ball-assembly",
 }
 
 
