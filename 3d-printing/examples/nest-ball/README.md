@@ -21,9 +21,9 @@ All images below are rendered deterministically from the exact parametric CAD so
    - True `R = 38.10 mm` (`3.000 in` / `76.20 mm` sphere diameter) with an `8.0 mm` recessed black equator groove (`Ø 73.60 mm`), proud `Ø 20.0 mm` circular black button bezel, and `Ø 12.6 mm` concentric-grooved white center button.
    - Subtle `Ø 29.6 mm` flat bottom resting pad on the White Bottom Dome (`73.2 mm` closed height) so the ball sits steadily on a desk or shelf without rolling away.
 2. **4 Single-Color Plates — Zero AMS, Zero Supports, Zero Glue**:
-   - **Plate 1 — Black PLA** (`nest_ball_black_plate.stl`, 3 parts, `147.3 × 93.0 × 36.2 mm`, ~28.0 g): Black Equator Core (recessed equator + `44.3°` hollow inner clamping dome + top bayonet neck), Black Opener Coupler, and Black Button Bezel (printed face-down for a crisp circular profile).
+   - **Plate 1 — Black PLA** (`nest_ball_black_plate.stl`, 3 parts, `147.2 × 93.0 × 36.2 mm`, ~28.5 g): Black Equator Core (recessed equator + `44.3°` hollow inner clamping dome + top bayonet neck), Dual-Wedge Opener Coupler (helical cam lugs + keyhole anti-rotation notch), and Black Button Bezel (printed face-down for a crisp circular profile).
    - **Plate 2 — White PLA** (`nest_ball_white_plate.stl`, 2 parts, `98.2 × 75.8 × 31.1 mm`, ~36.0 g): Unbroken hollow White Bottom Dome (printed equator-down for `0°` outer overhang and `45°` internal conical vault) and rigid 90° quarter-turn White Center Button.
-   - **Plate 3 — Green PLA** (`nest_ball_green_plate.stl`, 3 parts, `156.7 × 128.4 × 11.8 mm`, ~21.1 g): Green-1 Lower Rim, Green-2 Middle Band, and Green-3 Top Crown Cap (twists onto the Black Core Dome bayonet to clamp all top stripes tightly in axial compression).
+   - **Plate 3 — Green PLA** (`nest_ball_green_plate.stl`, 3 parts, `156.7 × 128.4 × 11.8 mm`, ~23.4 g): Green-1 Lower Rim, Green-2 Middle Band, and Thick-Sealed Helical-Wedge Green-3 Top Crown Cap (`2.60–5.55 mm` solid+infill crown above the internal bridge, twisting onto the Black Core Dome bayonet to clamp all top stripes tightly in axial compression).
    - **Plate 4 — Yellow PLA** (`nest_ball_yellow_plate.stl`, 2 parts, `148.7 × 73.5 × 6.2 mm`, ~7.1 g): Yellow-1 Lower Nest Stripe and Yellow-2 Upper Nest Stripe with self-centering `0.7 mm` alignment lips.
 3. **Rigid Mechanical Twist-Locks & Everyday Opener**:
    - Zero flexible snap tabs that could delaminate across Z layer lines — every joint uses sturdy rigid PLA bayonet locks (`0.25–0.35 mm` radial and axial clearances) with positive internal rotation stops.
@@ -50,9 +50,9 @@ All images below are rendered deterministically from the exact parametric CAD so
 
 | Joint / Interface | Nominal Geometry | Clearance | Lock Mechanism |
 |---|---|---|---|
-| **Opener Bayonet** (`White Dome ↔ Black Coupler`) | 3 lugs × `24°`, `R = 29.85 → 31.95 mm` | `0.35 mm` radial / `0.35 mm` axial | `1.75 mm` radial catch + hard stop rib at `0°` |
-| **Equator Coupler Lock** (`Black Equator ↔ Black Coupler`) | 3 lugs × `24°`, `45°` underside ramp | `0.35 mm` radial / `0.35 mm` axial | `1.75 mm` radial catch + hard stop rib + keyed by button stem |
-| **Top Crown Clamp** (`Black Core Dome ↔ Green-3 Crown`) | 3 lugs × `24°`, `R = 12.60 → 14.35 mm` | `0.30–0.35 mm` radial / `0.35 mm` axial | `1.45 mm` radial catch clamps all 4 stripe rings |
+| **Opener Bayonet** (`White Dome ↔ Opener Coupler`) | 3 helical wedge lugs × `24°`, `R = 30.00 → 31.95 mm` | `0.20 mm` radial / `0.38 → 0.02 mm` cam ramp | `1.75 mm` radial catch + helical wedge clamp + hard stop |
+| **Equator Coupler Lock** (`Black Equator ↔ Opener Coupler`) | 3 helical wedge lugs × `24°`, `43.6°` ramp | `0.20 mm` radial / `0.35 → 0.02 mm` cam ramp | `1.75 mm` radial catch + helical clamp + `4.2 mm` button-keyed slot |
+| **Top Crown Clamp** (`Black Core Dome ↔ Green-3 Crown`) | 3 helical wedge lugs × `46°`, `R = 12.85 mm`, `2.60–5.55 mm` crown | `0.25 mm` radial / `0.60 → 0.02 mm` cam ramp | `1.50 mm` radial catch + helical clamp pulls all 4 stripes tight |
 | **Stripe Stacking Lips** (`Green-1 / Yellow-1 / Green-2 / Yellow-2 / Green-3`) | `0.70 mm` chamfered concentric spigot lips | `0.25 mm` radial / `0.20 mm` axial | Self-centered & clamped tight by Green-3 Crown Cap |
 | **Front Button T-Key** (`White Button ↔ Black Bezel & Equator Core`) | `Ø 5.20 mm` stem, `7.60 × 3.20 mm` ears (`41.6°` ramp) | `0.30 mm` radial / `0.30 mm` axial | Rigid 90° quarter-turn lock captures Bezel + Button |
 | **Bezel Twist Clearance** (`Black Bezel ↔ White Dome & Green-1`) | Proud `Ø 20.0 mm` circular rim at `Y ≤ -38.50 mm` | `0.40 mm` outside `R = 38.10 mm` sphere | Unbroken domes; `0.000 mm³` collision through full `60°` twist |

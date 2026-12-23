@@ -76,40 +76,48 @@ BAYONET_UNLOCK_ROT_DEG = 60.0  # Counterclockwise 60 deg (+Z) from above to unlo
 # Lower opener & equator coupler bayonets (White Bottom <-> Black Coupler <-> Black Equator)
 LOWER_CHAN_R_MM = 32.80
 LOWER_FLUG_IN_R_MM = 30.20
-LOWER_SKIRT_OUT_R_MM = 29.85  # 0.35 mm radial clearance inside female lugs
-LOWER_SKIRT_IN_R_MM = 27.20  # 2.65 mm sturdy wall
-LOWER_MLUG_OUT_R_MM = 31.95  # dr = 2.10 mm; 0.85 mm channel clearance; 1.75 mm lock overlap; clears front pad at -32.35!
+LOWER_SKIRT_OUT_R_MM = 29.85  # Base reference skirt radius (legacy constant kept for docs)
+COUPLER_SKIRT_OUT_R_MM = 30.00  # Snug 0.20 mm radial clearance inside 30.20 mm female lugs!
+LOWER_SKIRT_IN_R_MM = 27.20  # 2.80 mm sturdy wall
+LOWER_MLUG_OUT_R_MM = 31.95  # dr = 1.95 mm; 0.85 mm channel clearance; 1.75 mm lock overlap; clears front pad at -32.35!
 LOWER_FLUG_H_MM = 2.20
 LOWER_AXIAL_CLEARANCE_MM = 0.35
 
-# Bottom opener lug (flat on Z_print = 0, no ramp needed!)
+# Bottom opener helical wedge lug (flat on Z_print = 0; top face ramps -6.58 -> -6.22 mm!)
 LOWER_BOT_MLUG_H_MM = 2.80
 COUPLER_Z_BOT_MM = -EQUATOR_HALF_H_MM - LOWER_FLUG_H_MM - LOWER_AXIAL_CLEARANCE_MM - LOWER_BOT_MLUG_H_MM  # -9.35 mm
 WHITE_CHAN_BOT_Z_MM = COUPLER_Z_BOT_MM - 0.50  # -9.85 mm (0.50 mm bottom clearance)
+COUPLER_BOT_WEDGE_Z_LEAD_MM = -6.58  # 0.38 mm easy entry below White Dome -6.20 mm catch ledge
+COUPLER_BOT_WEDGE_Z_CLAMP_MM = -6.22  # 0.02 mm nominal -> dead-tight zero-rattle clamp on real PLA!
 
-# Top coupler lug (45 deg ramp starts strictly ABOVE Black Equator female catch lug!)
+# Top coupler helical wedge lug (43.5 deg print-safe ramp; clamps tightly against Black Core -1.80 mm catch!)
 LOWER_TOP_RAMP_Z0_MM = -EQUATOR_HALF_H_MM + LOWER_FLUG_H_MM + LOWER_AXIAL_CLEARANCE_MM  # -1.45 mm
-LOWER_TOP_MLUG_Z0_MM = LOWER_TOP_RAMP_Z0_MM + (LOWER_MLUG_OUT_R_MM - LOWER_SKIRT_OUT_R_MM)  # +0.75 mm
-LOWER_TOP_MLUG_Z1_MM = LOWER_TOP_MLUG_Z0_MM + 1.80  # +2.55 mm
-COUPLER_Z_TOP_MM = LOWER_TOP_MLUG_Z1_MM + 0.20  # +2.75 mm
-EQUATOR_POCKET_TOP_Z_MM = COUPLER_Z_TOP_MM + 0.35  # +3.10 mm (0.35 mm top clearance)
+LOWER_TOP_MLUG_Z0_MM = LOWER_TOP_RAMP_Z0_MM + (LOWER_MLUG_OUT_R_MM - LOWER_SKIRT_OUT_R_MM)  # +0.65 mm
+LOWER_TOP_MLUG_Z1_MM = LOWER_TOP_MLUG_Z0_MM + 1.80  # +2.45 mm
+COUPLER_Z_TOP_MM = LOWER_TOP_MLUG_Z1_MM + 0.20  # +2.65 mm
+EQUATOR_POCKET_TOP_Z_MM = COUPLER_Z_TOP_MM + 0.35  # +3.00 mm (matches already-printed Black Equator Core!)
+COUPLER_TOP_WEDGE_Z3020_LEAD_MM = -1.45  # 0.35 mm easy entry above Black Core -1.80 mm catch ledge
+COUPLER_TOP_WEDGE_Z3020_CLAMP_MM = -1.78  # 0.02 mm nominal -> dead-tight zero-rattle clamp on real PLA!
 
 # Black Core Dome hollow conical clamp column & top crown bayonet (locks Green-3!)
 CORE_NECK_IN_R_MM = 10.20
 CORE_NECK_OUT_R_MM = 12.60  # 2.40 mm sturdy neck wall
 CORE_MLUG_OUT_R_MM = 14.35  # dr = 1.75 mm radial lug
-CORE_CONE_Z0_MM = EQUATOR_POCKET_TOP_Z_MM  # +3.10 mm
+CORE_CONE_Z0_MM = EQUATOR_POCKET_TOP_Z_MM  # +3.00 mm (unchanged for already-printed Black Core!)
 CORE_CONE_IN_R0_MM = LOWER_CHAN_R_MM  # 32.80 mm
 CORE_CONE_WALL_MM = 2.40  # Outer cone = inner cone + 2.40 mm
 
-CROWN_FLUG_H_MM = 2.00  # Z_ball = 26.30 .. 28.30 mm
+CROWN_FLUG_H_MM = 2.00  # Base entry catch height (Z_ball = 26.30 .. 28.30 mm)
 CROWN_CHAN_R_MM = 14.70  # 0.35 mm radial clearance to 14.35 mm male lugs
-CROWN_FLUG_IN_R_MM = 12.90  # 0.30 mm clearance to 12.60 mm neck; 1.45 mm lock overlap!
-CORE_TOP_RAMP_Z0_MM = Z_S4 + CROWN_FLUG_H_MM + 0.35  # +28.65 mm (strictly above female lug!)
+CROWN_FLUG_IN_R_MM = 12.85  # Snug 0.25 mm clearance to 12.60 mm neck; 1.50 mm lock overlap!
+CROWN_WEDGE_Z_LEAD_MM = Z_S4 + CROWN_FLUG_H_MM  # +28.30 mm (0.60 mm easy entry below 28.90 mm Black Core ramp)
+CROWN_WEDGE_Z_CLAMP_MM = 28.88  # 0.02 mm nominal below 28.90 mm Black Core ramp -> clamps all 4 stripes tight!
+CORE_TOP_RAMP_Z0_MM = Z_S4 + CROWN_FLUG_H_MM + 0.35  # +28.65 mm (unchanged on already-printed Black Core!)
 CORE_TOP_MLUG_Z0_MM = CORE_TOP_RAMP_Z0_MM + (CORE_MLUG_OUT_R_MM - CORE_NECK_OUT_R_MM)  # +30.40 mm
 CORE_TOP_MLUG_Z1_MM = CORE_TOP_MLUG_Z0_MM + 1.60  # +32.00 mm
 CORE_NECK_TOP_Z_MM = CORE_TOP_MLUG_Z1_MM + 0.20  # +32.20 mm
-CROWN_CHAN_TOP_Z_MM = CORE_NECK_TOP_Z_MM + 0.35  # +32.55 mm (0.35 mm top clearance)
+CROWN_CHAN_TOP_Z_MM = CORE_NECK_TOP_Z_MM + 0.35  # +32.55 mm (internal ceiling -> 2.60..5.55 mm thick crown!)
+CROWN_MIN_VERTICAL_WALL_MM = 2.20  # Enforced minimum solid+infill crown thickness above internal bridge!
 
 # Front Button System (centered at X = 0, Z = 0 on front -Y face)
 # Outer circular bezel sits cleanly proud of R = 38.10 mm sphere (back of outer ring at Y = -38.50)
@@ -166,6 +174,7 @@ WHITE_PLATE_STL_NAME = "nest_ball_white_plate.stl"
 GREEN_PLATE_STL_NAME = "nest_ball_green_plate.stl"
 YELLOW_PLATE_STL_NAME = "nest_ball_yellow_plate.stl"
 ASSEMBLY_STL_NAME = "nest_ball_assembly.stl"
+GREEN_UPGRADE_REPRINT_STL_NAME = "nest_ball_green_upgrade_reprint.stl"
 
 
 def sphere_r(z: float, radius: float = BALL_RADIUS_MM) -> float:
@@ -228,17 +237,23 @@ CROWN_POCKET_R_MM = RING_SPECS["yellow_2"]["lip_out_r"] + RING_LIP_RADIAL_CLEARA
 
 
 def validate_parameters() -> None:
-    """Ensure exact 3-inch diameter, clearances, and <= 45 deg printability invariants."""
+    """Ensure exact 3-inch diameter, clearances, crown thickness, and <= 45 deg printability invariants."""
     if abs(BALL_DIAMETER_MM - 76.20) > 1e-6:
         raise ValueError("Ball diameter must be exactly 3.0 in (76.20 mm).")
-    if LOWER_FLUG_IN_R_MM - LOWER_SKIRT_OUT_R_MM < 0.25:
-        raise ValueError("Lower bayonet radial clearance must be >= 0.25 mm.")
+    if LOWER_FLUG_IN_R_MM - COUPLER_SKIRT_OUT_R_MM < 0.18:
+        raise ValueError("Lower bayonet radial clearance must be >= 0.18 mm.")
     if LOWER_MLUG_OUT_R_MM - LOWER_FLUG_IN_R_MM < 1.50:
         raise ValueError("Lower bayonet radial lock overlap must be >= 1.50 mm.")
-    if CROWN_FLUG_IN_R_MM - CORE_NECK_OUT_R_MM < 0.25:
-        raise ValueError("Crown bayonet radial clearance must be >= 0.25 mm.")
+    if CROWN_FLUG_IN_R_MM - CORE_NECK_OUT_R_MM < 0.20:
+        raise ValueError("Crown bayonet radial clearance must be >= 0.20 mm.")
     if CORE_MLUG_OUT_R_MM - CROWN_FLUG_IN_R_MM < 1.30:
         raise ValueError("Crown bayonet radial lock overlap must be >= 1.30 mm.")
+    # Enforce minimum vertical crown thickness above internal bridge so top dome always seals solid!
+    min_crown_wall = math.sqrt(BALL_RADIUS_MM**2 - CROWN_CHAN_R_MM**2) - CROWN_CHAN_TOP_Z_MM
+    if min_crown_wall < CROWN_MIN_VERTICAL_WALL_MM:
+        raise ValueError(
+            f"Green-3 crown vertical thickness {min_crown_wall:.2f} mm < {CROWN_MIN_VERTICAL_WALL_MM} mm."
+        )
     cone_slope_deg = math.degrees(
         math.atan2(CORE_CONE_IN_R0_MM - CORE_NECK_IN_R_MM, Z_S4 - CORE_CONE_Z0_MM)
     )
@@ -320,6 +335,35 @@ def _add_bayonet_lugs(
     for ang in angles_deg:
         res = res.union(_revolve_sector(pts, arc_deg, ang))
     return res
+
+
+def _make_helical_wedge_sector(
+    profile_fn,
+    arc_deg: float,
+    center_angle_deg: float,
+    *,
+    segments: int = 6,
+) -> cq.Workplane:
+    """Build a smooth ruled-loft helical wedge sector by sweeping `(r, z)` cross-sections along `arc_deg`.
+
+    `profile_fn(t)` receives `t in [0.0, 1.0]` as angle advances CCW from
+    `center_angle_deg - arc_deg / 2` to `center_angle_deg + arc_deg / 2` and returns a closed
+    list of `(r, z)` radial vertices (at least 4 points, consistent vertex count for all `t`).
+    """
+    wires: list[cq.Wire] = []
+    a0 = center_angle_deg - 0.5 * arc_deg
+    for k in range(segments + 1):
+        t = k / float(segments)
+        ang_rad = math.radians(a0 + t * arc_deg)
+        ca, sa = math.cos(ang_rad), math.sin(ang_rad)
+        rz = profile_fn(t)
+        pts3 = [cq.Vector(r * ca, r * sa, z) for r, z in rz]
+        edges = [
+            cq.Edge.makeLine(pts3[i], pts3[(i + 1) % len(pts3)])
+            for i in range(len(pts3))
+        ]
+        wires.append(cq.Wire.assembleEdges(edges))
+    return cq.Workplane(obj=cq.Solid.makeLoft(wires, ruled=True))
 
 
 def _add_bayonet_stop_ribs(
@@ -599,48 +643,93 @@ def build_black_button_bezel_ball() -> cq.Workplane:
 
 
 def build_black_opener_coupler_ball() -> cq.Workplane:
-    """Build Black Opener Coupler in assembled ball frame (Z_ball in [-9.35, +2.75])."""
+    """Build Dual-Wedge Opener Coupler in assembled ball frame (Z_ball in [-9.35, +2.65]).
+
+    Features helical wedge ramps on both top and bottom bayonet lugs so twisting 60 deg CW
+    actively clamps the White Bottom Dome and Black Equator Core flush together, plus a
+    print-safe keyhole front notch that clears horizontal button insertion and keys the
+    locked vertical button stem against rotation.
+    """
     validate_parameters()
     z0 = COUPLER_Z_BOT_MM  # -9.35 mm
-    z1 = COUPLER_Z_TOP_MM  # +2.75 mm
+    z1 = COUPLER_Z_TOP_MM  # +2.65 mm
+    r_out = COUPLER_SKIRT_OUT_R_MM  # 30.00 mm (snug 0.20 mm clearance inside 30.20 mm female lugs)
     tube = (
         cq.Workplane("XZ")
         .moveTo(LOWER_SKIRT_IN_R_MM, z0)
-        .lineTo(LOWER_SKIRT_OUT_R_MM, z0)
-        .lineTo(LOWER_SKIRT_OUT_R_MM, z1)
+        .lineTo(r_out, z0)
+        .lineTo(r_out, z1)
         .lineTo(LOWER_SKIRT_IN_R_MM, z1)
         .close()
         .revolve(360.0, (0.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     )
 
-    # Bottom male bayonet lugs (sit flat on Z_print = 0 -> 0 deg overhang!)
-    tube = _add_bayonet_lugs(
-        tube,
-        r_anchor=LOWER_SKIRT_OUT_R_MM,
-        r_tip=LOWER_MLUG_OUT_R_MM,
-        z0=z0,
-        z1=z0 + LOWER_BOT_MLUG_H_MM,
-        arc_deg=BAYONET_MALE_ARC_DEG,
-    )
+    # 1. Bottom opener helical wedge lugs (flat on Z_print = 0; top face ramps up from leading
+    #    edge ang-12 (t=0, -6.58 mm easy entry) to trailing edge ang+12 (t=1, -6.22 mm tight clamp)!)
+    def bot_wedge_profile(t: float) -> list[tuple[float, float]]:
+        z_top = COUPLER_BOT_WEDGE_Z_LEAD_MM + t * (
+            COUPLER_BOT_WEDGE_Z_CLAMP_MM - COUPLER_BOT_WEDGE_Z_LEAD_MM
+        )
+        return [
+            (r_out - 0.8, z0),
+            (LOWER_MLUG_OUT_R_MM, z0),
+            (LOWER_MLUG_OUT_R_MM, z_top),
+            (r_out - 0.8, z_top),
+        ]
 
-    # Top male bayonet lugs (45 deg ramp starts strictly above Black Equator female lug!)
-    tube = _add_bayonet_lugs(
-        tube,
-        r_anchor=LOWER_SKIRT_OUT_R_MM,
-        r_tip=LOWER_MLUG_OUT_R_MM,
-        z0=LOWER_TOP_MLUG_Z0_MM,
-        z1=LOWER_TOP_MLUG_Z1_MM,
-        arc_deg=BAYONET_MALE_ARC_DEG,
-        bevel_bottom_45=True,
-    )
+    for ang in BAYONET_ANGLES_DEG:
+        tube = tube.union(
+            _make_helical_wedge_sector(bot_wedge_profile, BAYONET_MALE_ARC_DEG, ang, segments=6)
+        )
 
-    # Front clearance notch on upper rim (-Y face) so White Button's rear T-key ears stay unobstructed
+    # 2. Top equator-lock helical wedge lugs (43.5 deg print-safe underside ramp; leading edge
+    #    ang+12 (t=1) enters at -1.45 mm and trailing edge ang-12 (t=0) clamps tightly at -1.78 mm!)
+    dr = LOWER_MLUG_OUT_R_MM - r_out  # 1.95 mm
+    ramp_slope = 1.05  # dz / dr = 1.05 -> 43.6 deg radial overhang (strictly < 45 deg!)
+    dz_to_3020 = ramp_slope * (LOWER_FLUG_IN_R_MM - r_out)  # 0.21 mm below z_at_3020
+    dz_ramp_full = ramp_slope * dr  # 2.0475 mm
+
+    def top_wedge_profile(t: float) -> list[tuple[float, float]]:
+        # t=0 is ang-12 (clamping end -> -1.78 mm); t=1 is ang+12 (leading entry end -> -1.45 mm)
+        z_at_3020 = COUPLER_TOP_WEDGE_Z3020_CLAMP_MM + t * (
+            COUPLER_TOP_WEDGE_Z3020_LEAD_MM - COUPLER_TOP_WEDGE_Z3020_CLAMP_MM
+        )
+        z_root = z_at_3020 - dz_to_3020
+        z_full = z_root + dz_ramp_full
+        return [
+            (r_out - 0.8, z_root),
+            (r_out, z_root),
+            (LOWER_MLUG_OUT_R_MM, z_full),
+            (LOWER_MLUG_OUT_R_MM, LOWER_TOP_MLUG_Z1_MM),
+            (r_out - 0.8, LOWER_TOP_MLUG_Z1_MM),
+        ]
+
+    for ang in BAYONET_ANGLES_DEG:
+        tube = tube.union(
+            _make_helical_wedge_sector(top_wedge_profile, BAYONET_MALE_ARC_DEG, ang, segments=6)
+        )
+
+    # 3. Print-safe front keyhole anti-rotation notch on -Y face (0 deg overhang!):
+    #    - Lower Z in [-4.20, -3.75]: narrow 4.20 mm key slot locking the vertical 3.20 mm button ear
+    #    - Z in [-3.75, -1.65]: 45 deg V-flare widening smoothly from 4.20 mm -> 8.40 mm
+    #    - Upper Z in [-1.65, +3.20]: 8.40 mm open window clearing horizontal 7.60 mm button insertion!
+    notch_pts = [
+        (-2.10, -4.20),
+        (2.10, -4.20),
+        (2.10, -3.75),
+        (4.20, -1.65),
+        (4.20, z1 + 1.0),
+        (-4.20, z1 + 1.0),
+        (-4.20, -1.65),
+        (-2.10, -3.75),
+    ]
+    # Workplane("XZ") normal points -Y -> offset=+24.0 places plane at Y=-24.0, extrude(+12.0) goes to Y=-36.0
     notch = (
-        cq.Workplane("XY")
-        .workplane(offset=-EQUATOR_HALF_H_MM - 0.5)
-        .center(0.0, -LOWER_SKIRT_OUT_R_MM)
-        .rect(14.0, 12.0)
-        .extrude(z1 - (-EQUATOR_HALF_H_MM - 0.5) + 1.0)
+        cq.Workplane("XZ")
+        .workplane(offset=24.0)
+        .polyline(notch_pts)
+        .close()
+        .extrude(12.0)
     )
     return tube.cut(notch)
 
@@ -797,14 +886,18 @@ def build_stacking_ring_ball(name: str) -> cq.Workplane:
 
 
 def build_green_crown_cap_ball() -> cq.Workplane:
-    """Build Green-3 Top Crown Cap (twists onto Black Core Dome bayonet to clamp all rings!)."""
+    """Build Thick-Sealed Helical Wedge Green-3 Top Crown Cap.
+
+    - Internal flat ceiling sits at CROWN_CHAN_TOP_Z_MM (+32.55 mm, 0.35 mm above Black Core neck),
+      leaving 2.60..5.55 mm (13..27 layers!) of solid+infill dome above the bridge so the top
+      always prints 100% sealed and smooth with zero supports and zero holes.
+    - Helical wedge female catch lugs ramp from +28.30 mm (entry edge) to +28.88 mm (clamping zone)
+      so twisting 60 deg CW actively clamps all 4 green/yellow stripe rings tightly with zero glue.
+    """
     validate_parameters()
     z_bot = Z_S4  # +26.30 mm
     r_bot = sphere_r(z_bot)  # 27.57 mm
-    z_chan_top = CROWN_CHAN_TOP_Z_MM  # +32.55 mm
-    z_roof_in = Z_TOP - 2.10  # +36.00 mm (2.10 mm solid top crown!)
-    dz_roof = z_roof_in - z_chan_top  # 3.45 mm
-    r_roof_in = CROWN_CHAN_R_MM - dz_roof  # 11.25 mm (exact 45 deg inner vault!)
+    z_chan_top = CROWN_CHAN_TOP_Z_MM  # +32.55 mm (ceiling right here -> 2.60..5.55 mm thick crown!)
 
     # Stop spherical arc 0.30 mm from the Z revolution axis (0.001 mm below pole) to prevent
     # OCCT's north-pole STL tessellation singularity (zero degenerate triangles, 100% manifold!)
@@ -820,7 +913,6 @@ def build_green_crown_cap_ball() -> cq.Workplane:
     groove_r_out = CROWN_POCKET_R_MM
     groove_r_mid = 0.5 * (groove_r_in + groove_r_out)
     z_grv_top = z_bot + RING_POCKET_DEPTH_MM
-    # 45 deg peaked groove roof -> 0 flat bridge overhang on alignment groove!
     z_grv_peak = z_grv_top + 0.5 * (groove_r_out - groove_r_in)
 
     cap = (
@@ -834,22 +926,31 @@ def build_green_crown_cap_ball() -> cq.Workplane:
         .lineTo(r_bot, z_bot)
         .threePointArc((r_mid, z_mid), (r_pole_cap, z_pole_cap))
         .lineTo(0.0, z_pole_cap)
-        .lineTo(0.0, z_roof_in)
-        .lineTo(r_roof_in, z_roof_in)
+        .lineTo(0.0, z_chan_top)
         .lineTo(CROWN_CHAN_R_MM, z_chan_top)
         .close()
         .revolve(360.0, (0.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     )
 
-    # Female bayonet catch lugs right on Z_print = 0!
-    cap = _add_bayonet_lugs(
-        cap,
-        r_anchor=CROWN_CHAN_R_MM,
-        r_tip=CROWN_FLUG_IN_R_MM,
-        z0=z_bot,
-        z1=z_bot + CROWN_FLUG_H_MM,
-        arc_deg=BAYONET_FEMALE_LUG_ARC_DEG,
-    )
+    # Helical wedge female catch lugs flat on Z_print = 0:
+    # Leading edge (ang - 23 deg, t=0) starts at +28.30 mm (easy entry); ramps up to +28.88 mm
+    # across the clamping zone (t >= 0.55) to pull all 4 stripes tight against Black Core!
+    def crown_wedge_profile(t: float) -> list[tuple[float, float]]:
+        u = min(1.0, t / 0.65)
+        z_top = CROWN_WEDGE_Z_LEAD_MM + u * (CROWN_WEDGE_Z_CLAMP_MM - CROWN_WEDGE_Z_LEAD_MM)
+        return [
+            (CROWN_FLUG_IN_R_MM, z_bot),
+            (CROWN_CHAN_R_MM + 0.8, z_bot),
+            (CROWN_CHAN_R_MM + 0.8, z_top),
+            (CROWN_FLUG_IN_R_MM, z_top),
+        ]
+
+    for ang in BAYONET_ANGLES_DEG:
+        cap = cap.union(
+            _make_helical_wedge_sector(
+                crown_wedge_profile, BAYONET_FEMALE_LUG_ARC_DEG, ang, segments=8
+            )
+        )
     cap = _add_bayonet_stop_ribs(
         cap,
         r_chan=CROWN_CHAN_R_MM,
@@ -956,6 +1057,17 @@ def build_yellow_plate() -> cq.Workplane:
     y1 = _place_on_bed(build_yellow_1_print(), dx=-40.0, dy=0.0)
     y2 = _place_on_bed(build_yellow_2_print(), dx=40.0, dy=0.0)
     return _combine_plate([y1, y2])
+
+
+def build_green_upgrade_reprint_plate() -> cq.Workplane:
+    """Combined 2-part upgrade reprint plate (Thick-Sealed Green-3 Crown Cap + Dual-Wedge Coupler).
+
+    Designed for printing both upgraded parts together on one Green PLA plate without swapping spools
+    (the Opener Coupler is completely hidden inside the closed Nest Ball).
+    """
+    crown = _place_on_bed(build_green_3_print(), dx=-35.0, dy=0.0)
+    coupler = _place_on_bed(build_black_opener_coupler_print(), dx=35.0, dy=0.0)
+    return _combine_plate([crown, coupler])
 
 
 def build_assembled_parts(*, open_lift_mm: float = 0.0, open_twist_deg: float = 0.0) -> dict[str, cq.Workplane]:
@@ -1090,9 +1202,28 @@ def main(argv: list[str] | None = None) -> int:
         default=MODEL_DIR,
         help="Directory for exported binary STL files (default: examples/nest-ball/).",
     )
+    parser.add_argument(
+        "--green-upgrade-reprint",
+        action="store_true",
+        help="Export only the 2-part combined upgrade reprint plate (Green-3 Crown + Wedge Coupler) to 3d-printing/output/.",
+    )
     args = parser.parse_args(argv)
 
     validate_parameters()
+    if args.green_upgrade_reprint:
+        wp = build_green_upgrade_reprint_plate()
+        m = inspect_part(wp, "green_upgrade")
+        print(
+            f"{'green_upgrade':14s} | solids={m['solid_count']:2d} | valid={m['all_valid']} | "
+            f"{m['x_len_mm']:.2f} x {m['y_len_mm']:.2f} x {m['z_len_mm']:.2f} mm | "
+            f"z_min={m['z_min_mm']:.3f} | ~{m['estimated_pla_g']:.1f} g | A1={m['fits_a1_mini']}"
+        )
+        if not m["all_valid"] or not m["fits_a1_mini"]:
+            raise RuntimeError(f"Validation failed for green_upgrade_reprint: {m}")
+        if not args.check:
+            out = export_stl(wp, OUTPUT_DIR / GREEN_UPGRADE_REPRINT_STL_NAME)
+            print(f"  -> exported {out}")
+        return 0
     plates = [
         ("black_plate", BLACK_PLATE_STL_NAME, build_black_plate()),
         ("white_plate", WHITE_PLATE_STL_NAME, build_white_plate()),

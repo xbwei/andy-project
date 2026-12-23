@@ -582,16 +582,57 @@ def _check_nest_ball_green_plate_features(
             report.errors.append(
                 f"nest-ball-green-plate {label} slice at Z=3.0 mm expected 2 loops, found {len(loops)}."
             )
-    # Green-3 Crown Cap has a solid closed top at Z=10.8 mm (1 loop)
-    top_loops = sv.slice_mesh_z_loops(crown, 10.8)
-    if len(top_loops) != 1:
-        report.errors.append(
-            f"nest-ball-green-plate crown cap top slice at Z=10.8 mm expected 1 loop, found {len(top_loops)}."
-        )
+    # Green-3 Crown Cap must be solid/closed above its Z=6.25 mm internal ceiling (>= 2.6 mm dome thickness!)
+    for z_probe in (6.6, 8.5, 10.8):
+        top_loops = sv.slice_mesh_z_loops(crown, z_probe)
+        if len(top_loops) != 1:
+            report.errors.append(
+                f"nest-ball-green-plate crown cap slice at Z={z_probe:.1f} mm expected 1 solid loop "
+                f"(sealed crown >= 2.6 mm thick), found {len(top_loops)}."
+            )
     if not report.errors:
         report.feature_notes.append(
             f"nest-ball-green-plate 3 parts verified (g1={g1.extents[0]:.1f}, "
-            f"g2={g2.extents[0]:.1f}, crown={crown.extents[0]:.1f}x{crown.extents[2]:.1f} mm)"
+            f"g2={g2.extents[0]:.1f}, thick-sealed crown={crown.extents[0]:.1f}x{crown.extents[2]:.1f} mm)"
+        )
+
+
+def _check_nest_ball_green_upgrade_reprint_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify combined 2-part upgrade reprint plate (Thick-Sealed Green-3 Crown + Dual-Wedge Coupler)."""
+    if len(comps) != 2:
+        return
+    by_x = sorted(comps, key=lambda c: float(c.extents[0]))
+    crown, coupler = by_x
+
+    if abs(float(crown.extents[0]) - 55.14) > 0.40 or abs(float(crown.extents[2]) - 11.80) > 0.30:
+        report.errors.append(
+            f"nest-ball-green-upgrade-reprint crown mismatch: {crown.extents[0]:.2f} x {crown.extents[2]:.2f} mm "
+            "(expected 55.14 x 11.80 mm)."
+        )
+    if abs(float(coupler.extents[2]) - 12.00) > 0.30:
+        report.errors.append(
+            f"nest-ball-green-upgrade-reprint coupler height mismatch: {coupler.extents[2]:.2f} mm (expected 12.00 mm)."
+        )
+    for z_probe in (6.6, 8.5, 10.8):
+        top_loops = sv.slice_mesh_z_loops(crown, z_probe)
+        if len(top_loops) != 1:
+            report.errors.append(
+                f"nest-ball-green-upgrade-reprint crown slice at Z={z_probe:.1f} mm expected 1 solid loop, "
+                f"found {len(top_loops)}."
+            )
+    cpl_loops = sv.slice_mesh_z_loops(coupler, 1.4)
+    if len(cpl_loops) != 2:
+        report.errors.append(
+            f"nest-ball-green-upgrade-reprint coupler lug slice at Z=1.4 mm expected 2 loops, found {len(cpl_loops)}."
+        )
+    if not report.errors:
+        report.feature_notes.append(
+            f"nest-ball-green-upgrade-reprint verified (thick-sealed crown={crown.extents[0]:.1f}x{crown.extents[2]:.1f} mm, "
+            f"dual-wedge coupler={coupler.extents[0]:.1f}x{coupler.extents[2]:.1f} mm)"
         )
 
 
@@ -750,6 +791,13 @@ PROFILES: dict[str, ModelCheckProfile] = {
         extents_tol_mm=0.40,
         check_features=_check_nest_ball_yellow_plate_features,
     ),
+    "nest-ball-green-upgrade-reprint": ModelCheckProfile(
+        name="nest-ball-green-upgrade-reprint",
+        expected_components=2,
+        expected_extents_mm=(128.00, 62.00, 12.00),
+        extents_tol_mm=3.00,
+        check_features=_check_nest_ball_green_upgrade_reprint_features,
+    ),
     "nest-ball-assembly": ModelCheckProfile(
         name="nest-ball-assembly",
         expected_components=10,
@@ -775,6 +823,7 @@ FILENAME_TO_PROFILE: dict[str, str] = {
     "nest_ball_white_plate.stl": "nest-ball-white-plate",
     "nest_ball_green_plate.stl": "nest-ball-green-plate",
     "nest_ball_yellow_plate.stl": "nest-ball-yellow-plate",
+    "nest_ball_green_upgrade_reprint.stl": "nest-ball-green-upgrade-reprint",
     "nest_ball_assembly.stl": "nest-ball-assembly",
 }
 

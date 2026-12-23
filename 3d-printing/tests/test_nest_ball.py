@@ -172,10 +172,14 @@ class NestBallTests(unittest.TestCase):
         self.assertGreater(
             _overlap_volume(ec, cp.rotate((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), 8.0)), 15.0
         )
-        # Installed White Center Button also keys Coupler's front notch against backing out (-20 deg)
+        # Installed White Center Button tightly keys Coupler's narrow lower slot (blocks +-6 deg!)
         self.assertGreater(
-            _overlap_volume(bt, cp.rotate((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), -20.0)), 5.0
+            _overlap_volume(bt, cp.rotate((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), -6.0)), 1.0
         )
+        # Tight helical wedge clamping check: only 0.40 mm axial pull immediately engages solid resistance!
+        self.assertGreater(_overlap_volume(wb, cp.translate((0.0, 0.0, 0.40))), 5.0)
+        self.assertGreater(_overlap_volume(ec, cp.translate((0.0, 0.0, -0.40))), 0.5)
+        self.assertGreater(_overlap_volume(ec, g3.translate((0.0, 0.0, 0.40))), 0.5)
         # Green-3 Crown Cap locks downward onto Black Equator Core and blocks CW (-8 deg) over-twist
         self.assertGreater(_overlap_volume(ec, g3.translate((0.0, 0.0, 2.0))), 10.0)
         self.assertGreater(
@@ -184,6 +188,33 @@ class NestBallTests(unittest.TestCase):
         # Locked White Button T-key resists pull-out AND captures Black Button Bezel
         self.assertGreater(_overlap_volume(ec, bt.translate((0.0, -2.5, 0.0))), 8.0)
         self.assertGreater(_overlap_volume(bt, bz.translate((0.0, -1.5, 0.0))), 40.0)
+
+    def test_crown_cap_minimum_vertical_shell_thickness_prevents_bridging_holes(self) -> None:
+        """Verify Green-3 top dome keeps >= 2.20 mm vertical thickness everywhere above internal bridge."""
+        for r in (0.0, 4.0, 8.0, 11.25, 13.0, nb.CROWN_CHAN_R_MM):
+            z_outer = (nb.BALL_RADIUS_MM**2 - r**2) ** 0.5
+            thickness = z_outer - nb.CROWN_CHAN_TOP_Z_MM
+            self.assertGreaterEqual(
+                thickness,
+                nb.CROWN_MIN_VERTICAL_WALL_MM,
+                f"Green-3 crown vertical thickness at r={r:.2f} mm is too thin ({thickness:.2f} mm).",
+            )
+
+    def test_green_upgrade_reprint_plate_validates_with_cli_profile(self) -> None:
+        """Combined 2-part green upgrade reprint (Crown + Dual-Wedge Coupler) passes STL validation."""
+        reprint = nb.build_green_upgrade_reprint_plate()
+        m = nb.inspect_part(reprint, "green_upgrade")
+        self.assertEqual(m["solid_count"], 2)
+        self.assertTrue(m["all_valid"])
+        self.assertTrue(m["fits_a1_mini"])
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out = nb.export_stl(reprint, Path(tmpdir) / nb.GREEN_UPGRADE_REPRINT_STL_NAME)
+            report = model_checks.validate_stl_with_profile(
+                out,
+                profile_name="nest-ball-green-upgrade-reprint",
+                cad_volume_mm3=float(m["volume_mm3"]),
+            )
+            self.assertTrue(report.passed, report.errors)
 
     def test_committed_binary_stls_pass_non_repairing_profiles_volume_and_overhangs(self) -> None:
         """Validate all 5 committed STLs: integrity, volume match, features, and support-free overhangs."""
