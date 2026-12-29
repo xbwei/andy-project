@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inland ESP32-WROOM-32E Snap-Fit Case | 3D Printing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../site.css">
+  <style>
+    .model-wrap { max-width: 820px; }
+    .model-card { padding: 24px; }
+    .status-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(55, 235, 243, 0.10);
+      border: 1px solid rgba(55, 235, 243, 0.28);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+    }
+    .download-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+    .btn-download {
+      background: rgba(55, 235, 243, 0.14);
+      border-color: rgba(55, 235, 243, 0.42);
+      color: #a5f3fc;
+    }
+    .btn-download:hover { background: rgba(55, 235, 243, 0.24); color: #fff; }
+    .info-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+    .info-list strong { color: var(--text-main); font-weight: 600; }
+    .renders-heading {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      margin-bottom: 10px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .render-grid {
+      display: grid;
+      gap: 14px;
+    }
+    .render-grid img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap model-wrap">
+    <a class="back-link" href="../../">← Back to 3D Printing</a>
+
+    <header>
+      <h1>Inland ESP32-WROOM-32E Snap-Fit Case</h1>
+      <p>A two-piece snap-fit protective enclosure for the 38-pin Inland ESP32-WROOM-32E with beveled fingertip gaps for the EN and Boot buttons, a red power LED peek window, cooling vents, a roomy Micro-USB opening, and full 38-pin underside protection — zero screws and zero supports.</p>
+    </header>
+
+    <main>
+      <section class="card model-card" aria-label="ESP32-WROOM-32E Snap-Fit Case Preview and Specifications">
+        <div class="status-banner">
+          <span class="badge badge-hw">Ready to Print</span>
+          <span>Automated CAD geometry, clearance, snap-retention, and exported STL validations pass. Interactive 3D viewer will be enabled after physical print and hardware fit verification.</span>
+        </div>
+
+        <div class="download-bar">
+          <a class="btn btn-download" href="esp32_case_plate.stl" download="esp32_case_plate.stl">⬇ Combined Print Plate STL</a>
+          <a class="btn btn-download" href="esp32_case_bottom.stl" download="esp32_case_bottom.stl">⬇ Bottom Tray STL</a>
+          <a class="btn btn-download" href="esp32_case_top.stl" download="esp32_case_top.stl">⬇ Top Lid STL</a>
+          <a class="btn" href="esp32_case.py">Python Code</a>
+          <a class="btn" href="README.md">Engineering Guide</a>
+        </div>
+
+        <ul class="info-list">
+          <li><strong>Status:</strong> <code>Ready to Print</code> — CAD and exported binary STL checks passed; awaiting physical print and board fit check on the Bambu Lab A1 mini.</li>
+          <li><strong>Target Hardware:</strong> Inland ESP32-WROOM-32E (38-pin DevKit, ~54.5 × 28.0 mm PCB, 19 downward male pins per side, Micro-USB, EN &amp; Boot buttons).</li>
+          <li><strong>Dimensions &amp; Mass:</strong> Assembled <code>62.0 × 37.2 × 19.6 mm</code> · Bottom Tray <code>62.0 × 37.2 × 15.2 mm</code> (~13.4 g) · Top Lid <code>62.0 × 37.2 × 14.2 mm</code> (~6.3 g) · Combined Plate <code>62.0 × 84.4 × 15.2 mm</code> (~19.7 g PLA total).</li>
+          <li><strong>Button &amp; Port Cutouts:</strong> Dual beveled <code>7.6 × 6.4 mm</code> top-lid gaps directly over <strong>EN</strong> and <strong>Boot</strong>, <code>5.2 × 3.2 mm</code> red power LED peek window, four <code>2.4 × 18.0 mm</code> cooling vent slots, and a <code>15.0 × 7.6 mm</code> split Micro-USB U-notch.</li>
+          <li><strong>Snap-Fit Mechanism:</strong> Four 11.0 mm low-strain (0.82% peak PLA strain) 45° outward-ramped cantilever arms clicking into four side catch windows — tool-free assembly and easy unclipping.</li>
+          <li><strong>Recommended Slicer Settings:</strong> Bambu Lab A1 mini · 0.4 mm nozzle · PLA · 0.20 mm layer height · 4–5 wall loops · 20% Gyroid infill · Supports disabled · No brim required.</li>
+        </ul>
+
+        <h2 class="renders-heading">Multi-Angle CAD / STL Reference Renders</h2>
+        <div class="render-grid">
+          <img src="renders/render_hero_3quarter.png" alt="Assembled 3/4 and top views of the Inland ESP32-WROOM-32E Snap-Fit Case showing EN and Boot button gaps, red LED window, and cooling vents">
+          <img src="renders/render_exploded_internals.png" alt="Exploded 3-layer view and front Micro-USB end view of the Inland ESP32-WROOM-32E Snap-Fit Case">
+          <img src="renders/render_print_plate.png" alt="Support-free print bed layout of the Bottom Tray and upside-down Top Lid flat on Z = 0">
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Creative projects for learning and sharing.</p>
+    </footer>
+  </div>
+</body>
+</html>

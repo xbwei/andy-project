@@ -689,6 +689,153 @@ def _check_nest_ball_assembly_features(
         )
 
 
+def _check_esp32_case_bottom_mesh(
+    bottom_mesh: trimesh.Trimesh,
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify ESP32 Bottom Tray solid floor, PCB support rails, 4 snap catch windows, and USB U-notch."""
+    floor_loops = sv.slice_mesh_z_loops(bottom_mesh, 1.5)
+    if len(floor_loops) != 1:
+        report.errors.append(
+            f"esp32-case-bottom floor slice at Z=1.5 mm expected 1 loop, found {len(floor_loops)}."
+        )
+
+    chamber_loops = sv.slice_mesh_z_loops(bottom_mesh, 4.0)
+    if len(chamber_loops) != 4:
+        report.errors.append(
+            f"esp32-case-bottom pin-chamber slice at Z=4.0 mm expected 4 loops "
+            f"(outer wall, inner cavity, and 2 central PCB support rails), found {len(chamber_loops)}."
+        )
+
+    window_loops = sv.slice_mesh_z_loops(bottom_mesh, 6.5)
+    if len(window_loops) != 6:
+        report.errors.append(
+            f"esp32-case-bottom snap-window slice at Z=6.5 mm expected 6 loops "
+            f"(4 side-wall segments split by 4 snap catch windows + 2 support rails), found {len(window_loops)}."
+        )
+
+    usb_loops = sv.slice_mesh_z_loops(bottom_mesh, 12.5)
+    if len(usb_loops) != 1:
+        report.errors.append(
+            f"esp32-case-bottom Micro-USB U-notch slice at Z=12.5 mm expected 1 open C-loop, "
+            f"found {len(usb_loops)}."
+        )
+
+    if not report.errors:
+        report.feature_notes.append(
+            "esp32-case-bottom verified (2.0 mm floor, 2 PCB support rails, 4 snap catch windows, USB U-notch)"
+        )
+
+
+def _check_esp32_case_top_mesh(
+    top_mesh: trimesh.Trimesh,
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify ESP32 Top Lid button gaps, LED/vent cutouts, 4 snap arms, and outward snap barbs."""
+    roof_loops = sv.slice_mesh_z_loops(top_mesh, 1.0)
+    if len(roof_loops) != 8:
+        report.errors.append(
+            f"esp32-case-top roof slice at Z=1.0 mm expected 8 loops "
+            f"(outer roof + EN & Boot button gaps + red LED window + 4 vent slots), found {len(roof_loops)}."
+        )
+
+    arm_loops = sv.slice_mesh_z_loops(top_mesh, 9.0)
+    if len(arm_loops) != 4:
+        report.errors.append(
+            f"esp32-case-top snap-arm slice at Z=9.0 mm expected 4 cantilever loops, found {len(arm_loops)}."
+        )
+    else:
+        arm_y_span = max(float(lp[:, 1].max()) for lp in arm_loops) - min(
+            float(lp[:, 1].min()) for lp in arm_loops
+        )
+        if abs(arm_y_span - 32.80) > 0.30:
+            report.errors.append(
+                f"esp32-case-top snap-arm outer Y span at Z=9.0 mm mismatch: "
+                f"{arm_y_span:.2f} mm (expected 32.80 +/- 0.30 mm)."
+            )
+
+    barb_loops = sv.slice_mesh_z_loops(top_mesh, 13.0)
+    if len(barb_loops) != 4:
+        report.errors.append(
+            f"esp32-case-top snap-barb slice at Z=13.0 mm expected 4 barb loops, found {len(barb_loops)}."
+        )
+    else:
+        barb_y_span = max(float(lp[:, 1].max()) for lp in barb_loops) - min(
+            float(lp[:, 1].min()) for lp in barb_loops
+        )
+        if abs(barb_y_span - 34.30) > 0.30:
+            report.errors.append(
+                f"esp32-case-top snap-barb outer Y span at Z=13.0 mm mismatch: "
+                f"{barb_y_span:.2f} mm (expected 34.30 +/- 0.30 mm proving 0.75 mm barbs)."
+            )
+
+    if not report.errors:
+        report.feature_notes.append(
+            "esp32-case-top verified (EN & Boot button gaps, LED window, 4 vent slots, 4 barbed snap arms)"
+        )
+
+
+def _check_esp32_case_bottom_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    _check_esp32_case_bottom_mesh(full_mesh, report)
+
+
+def _check_esp32_case_top_features(
+    full_mesh: trimesh.Trimesh,
+    _comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    _check_esp32_case_top_mesh(full_mesh, report)
+
+
+def _check_esp32_case_plate_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify combined 2-part single-plate ESP32 case layout (Top Lid + Bottom Tray on Z = 0)."""
+    if len(comps) != 2:
+        return
+    by_z = sorted(comps, key=lambda c: float(c.extents[2]))
+    top_comp, bottom_comp = by_z
+    _check_esp32_case_bottom_mesh(bottom_comp, report)
+    _check_esp32_case_top_mesh(top_comp, report)
+
+
+def _check_esp32_case_assembly_features(
+    _full_mesh: trimesh.Trimesh,
+    comps: list[trimesh.Trimesh],
+    report: sv.StlValidationReport,
+) -> None:
+    """Verify 2-part closed ESP32 snap-fit case pose (Bottom Tray on Z=0, Top Lid snapped at Z=5.4..19.6)."""
+    if len(comps) != 2:
+        return
+    by_zmin = sorted(comps, key=lambda c: float(c.bounds[0][2]))
+    bottom_comp, top_comp = by_zmin
+    if abs(float(bottom_comp.bounds[0][2])) > 0.05:
+        report.errors.append(
+            f"esp32-case-assembly bottom tray does not rest on Z=0 (z_min={bottom_comp.bounds[0][2]:.3f} mm)."
+        )
+    if not (5.20 <= float(top_comp.bounds[0][2]) <= 5.60):
+        report.errors.append(
+            f"esp32-case-assembly top lid snap-arm z_min out of range: "
+            f"{top_comp.bounds[0][2]:.2f} mm (expected 5.20..5.60 mm)."
+        )
+    if not (19.40 <= float(top_comp.bounds[1][2]) <= 19.80):
+        report.errors.append(
+            f"esp32-case-assembly total closed height mismatch: "
+            f"{top_comp.bounds[1][2]:.2f} mm (expected 19.40..19.80 mm)."
+        )
+    if not report.errors:
+        report.feature_notes.append(
+            f"esp32-case-assembly 2-part closed snap-fit pose verified "
+            f"(bottom z_min={bottom_comp.bounds[0][2]:.2f} mm, lid Z=[{top_comp.bounds[0][2]:.2f}, {top_comp.bounds[1][2]:.2f}] mm)"
+        )
+
+
 PROFILES: dict[str, ModelCheckProfile] = {
     "storage-bin": ModelCheckProfile(
         name="storage-bin",
@@ -804,6 +951,35 @@ PROFILES: dict[str, ModelCheckProfile] = {
         check_features=_check_nest_ball_assembly_features,
         require_all_components_on_bed=False,
     ),
+    "esp32-case-bottom": ModelCheckProfile(
+        name="esp32-case-bottom",
+        expected_components=1,
+        expected_extents_mm=(62.00, 37.20, 15.20),
+        extents_tol_mm=0.25,
+        check_features=_check_esp32_case_bottom_features,
+    ),
+    "esp32-case-top": ModelCheckProfile(
+        name="esp32-case-top",
+        expected_components=1,
+        expected_extents_mm=(62.00, 37.20, 14.20),
+        extents_tol_mm=0.25,
+        check_features=_check_esp32_case_top_features,
+    ),
+    "esp32-case-plate": ModelCheckProfile(
+        name="esp32-case-plate",
+        expected_components=2,
+        expected_extents_mm=(62.00, 84.40, 15.20),
+        extents_tol_mm=0.30,
+        check_features=_check_esp32_case_plate_features,
+    ),
+    "esp32-case-assembly": ModelCheckProfile(
+        name="esp32-case-assembly",
+        expected_components=2,
+        expected_extents_mm=(62.00, 37.20, 19.60),
+        extents_tol_mm=0.30,
+        check_features=_check_esp32_case_assembly_features,
+        require_all_components_on_bed=False,
+    ),
 }
 
 FILENAME_TO_PROFILE: dict[str, str] = {
@@ -823,6 +999,10 @@ FILENAME_TO_PROFILE: dict[str, str] = {
     "nest_ball_yellow_plate.stl": "nest-ball-yellow-plate",
     "nest_ball_green_upgrade_reprint.stl": "nest-ball-green-upgrade-reprint",
     "nest_ball_assembly.stl": "nest-ball-assembly",
+    "esp32_case_bottom.stl": "esp32-case-bottom",
+    "esp32_case_top.stl": "esp32-case-top",
+    "esp32_case_plate.stl": "esp32-case-plate",
+    "esp32_case_assembly.stl": "esp32-case-assembly",
 }
 
 
