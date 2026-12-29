@@ -2,7 +2,7 @@
 
 A sleek, support-free, two-piece snap-fit protective enclosure for the **Inland ESP32-WROOM-32E (38-pin DevKit)** with downward-pointing male pin headers, written parametrically in Python with CadQuery for the **Bambu Lab A1 mini** (0.4 mm nozzle, PLA).
 
-> **Status:** `Ready to Print` — CAD geometry, interference/clearance checks, snap retention, and non-repairing exported STL validations pass. Physical print and hardware fit verification will move this model to `Printed ✓` and enable the interactive 3D web viewer.
+> **Status:** `Printed ✓` — Physically printed in two PLA colors (White Top Lid + Blue Bottom Tray, 19.52 g total) on a Bambu Lab A1 mini with zero supports and no AMS, and accepted by the Owner as official V1.
 
 ## Key Features
 
@@ -28,15 +28,15 @@ A sleek, support-free, two-piece snap-fit protective enclosure for the **Inland 
 | Micro-USB Port Opening | `15.4 × 8.6 mm` | Split U-notches + `1.0 mm` upper lid relief bay (`4.1 mm` above USB center, zero bridges) |
 | Snap-Fit Latch Mechanism | `4 × (8.0 × 1.2 × 11.2 mm)` | `0.55 mm` hook overlap, `0.25 mm` sliding clearance, `0.79%` peak PLA strain |
 
-## Recommended Bambu Studio Settings (Target: Bambu Lab A1 mini)
+## Verified Physical Print Log (Bambu Lab A1 mini)
 
-- **Nozzle:** 0.4 mm
-- **Material:** PLA (1 color via `esp32_case_plate.stl`, or 2 colors via `esp32_case_bottom.stl` + `esp32_case_top.stl`)
-- **Layer height:** `0.20 mm` Standard
-- **Wall loops:** `4`–`5` (renders the 2.0 mm walls and 1.2 mm snap arms completely solid)
-- **Infill:** `20%` Gyroid
-- **Supports:** **Disabled** (all overhangs are ≤ 45°; side snap catch windows bridge `8.8 mm` cleanly)
-- **Brim:** None required (large flat `Z = 0` footprints with `0.8 mm` anti-elephant's-foot bevels)
+- **Printer & Build Plate:** Bambu Lab A1 mini (180 × 180 × 180 mm) · Textured PEI plate
+- **Nozzle & Filament:** 0.4 mm Standard nozzle · Generic PLA (White Top Lid + Blue Bottom Tray, two single-color plates, no AMS)
+- **Slicer:** Bambu Studio (`0.20mm Standard @BBL A1M`, 4 wall loops, 20% Gyroid infill, Supports disabled, Auto brim with none generated)
+  - **White Top Lid** (`esp32_case_top.stl`): **6.21 g** (2.08 m), **18m 59s** print (**25m 54s** total, 72 layers, 14.40 mm)
+  - **Blue Bottom Tray** (`esp32_case_bottom.stl`): **13.31 g** (4.46 m), **29m 13s** print (**36m 12s** total, 77 layers, 15.40 mm)
+  - **Combined Total:** **19.52 g** (6.54 m), **48m 12s** print (**1h 02m 06s** total), estimated material cost **$0.39**
+- **Outcome & Known Limitations (V1 Accepted):** Both parts printed cleanly without supports and assemble with the board; the snap-fit lid closes slightly loosely rather than tightly clamping. Accepted as usable V1 without geometry changes (tighter snap barb engagement can be tuned in a future revision if desired).
 
 ## Verification Commands
 
