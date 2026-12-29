@@ -8,7 +8,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
 - [`requirements.txt`](./requirements.txt): Pinned Python dependencies (`cadquery`, `trimesh`, `numpy`, `scipy`) for reproducible local and CI validation.
 - [`stl-viewer.js`](./stl-viewer.js): Simple, reusable zero-dependency 3D STL viewer (WebGL with Canvas 2D fallback) supporting drag rotation, scroll/pinch/button zoom, and reset.
 - [`utils/stl_validation.py`](./utils/stl_validation.py): Shared non-repairing binary STL validator and mesh probe library (integrity, finite vertices, watertightness, manifold edges, winding, degenerate faces, component splitting, dimensions, CAD-to-STL volume match, build-volume/bed checks, Z-slice loops, multi-angle helical thread phase probing, and full SHA-256 / PR head SHA / tested checkout SHA summaries).
-- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`, `core2-companion-blue-head`, `core2-companion-white-base`, `core2-companion-assembly`, `nest-ball-black-plate`, `nest-ball-white-plate`, `nest-ball-green-plate`, `nest-ball-yellow-plate`, `nest-ball-green-upgrade-reprint`, `nest-ball-assembly`) auto-selected or explicitly invoked via `--profile`.
+- [`utils/model_checks.py`](./utils/model_checks.py): Reusable model-specific and single-part STL feature check profiles (`storage-bin`, `merry-christmas`, `phone-stand`, `phone-stand-bolt`, `phone-stand-nut`, `phone-stand-leg`, `phone-stand-cradle`, `core2-companion-blue-head`, `core2-companion-white-base`, `core2-companion-assembly`, `nest-ball-black-plate`, `nest-ball-white-plate`, `nest-ball-green-plate`, `nest-ball-yellow-plate`, `nest-ball-green-upgrade-reprint`, `nest-ball-assembly`, `esp32-case-bottom`, `esp32-case-top`, `esp32-case-plate`, `esp32-case-assembly`) auto-selected or explicitly invoked via `--profile`.
 - [`examples/storage-bin/`](./examples/storage-bin/):
   - `storage_bin.py`: Parametric CadQuery script for the 140 × 100 × 90 mm open-top storage bin.
   - `storage_bin.stl`: Verified binary STL mesh actually printed on the Bambu Lab A1 mini.
@@ -32,7 +32,12 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `nest_ball_black_plate.stl`, `nest_ball_white_plate.stl`, `nest_ball_green_plate.stl`, `nest_ball_yellow_plate.stl`, `nest_ball_assembly.stl`: Verified binary STL meshes for all four single-color plates (Black 2, White 2, Green 4 including the high-contrast Green Dual-Wedge Opener Coupler, Yellow 2) and the 10-part assembled reference pose (`Printed ✓` on the Bambu Lab A1 mini).
   - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle, open-container, 4-step assembly guide, exploded-stack, and 4-plate bed renders.
   - `README.md` & `index.html`: Zero-glue 4-step visual assembly guide, tolerance table, verified Bambu Studio print log, interactive 3D STL viewer, and STL download links (`Printed ✓`).
-- [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`, `test_core2_companion.py`, `test_nest_ball.py`).
+- [`examples/esp32-case/`](./examples/esp32-case/):
+  - `esp32_case.py`: Parametric CadQuery script for the two-piece snap-fit protective enclosure for the 38-pin Inland ESP32-WROOM-32E (~19.8 g PLA, zero supports, wide-beveled EN & Boot button gaps, red power LED peek window, cooling vents, 15.4 × 8.6 mm Micro-USB opening with upper plug relief, and full 38-pin lower protection chamber).
+  - `esp32_case_bottom.stl`, `esp32_case_top.stl`, `esp32_case_plate.stl`, `esp32_case_assembly.stl`: Verified binary STL meshes for standalone two-color printing, single-plate printing, and closed assembly reference (`Printed ✓` on the Bambu Lab A1 mini, no supports, no AMS).
+  - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle, exploded internal, and support-free print-bed renders generated directly from the exported STLs.
+  - `README.md` & `index.html`: Engineering dimensions, snap-fit strain analysis, verified Bambu Studio print log, interactive 3D STL viewer, and STL download links (`Printed ✓`).
+- [`tests/`](./tests/): Automated CadQuery geometry, stability, exported STL mesh, and negative regression unit tests (`test_stl_validation.py`, `test_storage_bin.py`, `test_merry_christmas.py`, `test_phone_stand.py`, `test_core2_companion.py`, `test_nest_ball.py`, `test_esp32_case.py`).
 
 ## Four-Stage Validation Workflow
 
@@ -81,6 +86,7 @@ uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/phone-stand/phone_stand.py --check
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/core2-companion/core2_companion.py --check
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/nest-ball/nest_ball.py --check
+uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-printing/examples/esp32-case/esp32_case.py --check
 
 # Stage 1 & 2 — Run all automated CadQuery, exported STL, and negative regression tests:
 uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python -m unittest discover -s 3d-printing/tests -v
@@ -98,6 +104,10 @@ uv run --python 3.11 --with-requirements 3d-printing/requirements.txt python 3d-
   3d-printing/examples/nest-ball/nest_ball_green_plate.stl \
   3d-printing/examples/nest-ball/nest_ball_yellow_plate.stl \
   3d-printing/examples/nest-ball/nest_ball_assembly.stl \
+  3d-printing/examples/esp32-case/esp32_case_bottom.stl \
+  3d-printing/examples/esp32-case/esp32_case_top.stl \
+  3d-printing/examples/esp32-case/esp32_case_plate.stl \
+  3d-printing/examples/esp32-case/esp32_case_assembly.stl \
   --profile auto
 
 # Export and validate a temporary local single-part reprint with model-specific feature checks (ignored by Git):
@@ -182,6 +192,20 @@ Successfully printed across four single-color PLA plates (no AMS, no supports, z
   - **Black Core + Bezel & Green-1/2 Rings**: Printed at the same settings (initial 3-part black plate sliced at 26.88 g, 46m 11s; published STLs move the Dual-Wedge Coupler onto the 4-part Green plate for high visual contrast during assembly while staying 100% hidden when closed).
 - **Model dimensions**: Exact 3.00 in (76.20 mm) sphere diameter, 73.2 mm closed height with a 29.6 mm flat desk resting pad (10 rigid interlocking parts across 4 plates: Black 2, White 2, Green 4, Yellow 2).
 - **Outcome & Refinements**: Physically verified flush helical-wedge clamping, completely sealed thick Green-3 crown top, button-keyed coupler retention, and smooth 60° twist-open/close container action. Published STLs incorporate the high-contrast Green Dual-Wedge Opener Coupler placement and a widened 45° front keyhole V-flare (`0.44 mm` clearance through the full `0° → 90°` button quarter-turn).
+
+### Model 6: Inland ESP32-WROOM-32E Snap-Fit Case (`examples/esp32-case/`)
+
+Successfully printed in two colors (two separate plates, no AMS, zero supports) using the exact binary STLs committed in [`examples/esp32-case/esp32_case_top.stl`](./examples/esp32-case/esp32_case_top.stl) and [`examples/esp32-case/esp32_case_bottom.stl`](./examples/esp32-case/esp32_case_bottom.stl):
+
+- **Printer**: Bambu Lab A1 mini (180 × 180 × 180 mm build volume) · Textured PEI plate
+- **Nozzle**: 0.4 mm Standard
+- **Filament**: Generic PLA in White (Top Lid) and Blue (Bottom Tray), two single-color plates, no AMS
+- **Slicer**: Bambu Studio (`0.20mm Standard @BBL A1M`, 4 wall loops, 20% Gyroid infill, Supports disabled, Auto brim with none generated)
+  - **White Top Lid** (`esp32_case_top.stl`): **6.21 g** (2.08 m), **18m 59s** print (**25m 54s** total, 72 layers)
+  - **Blue Bottom Tray** (`esp32_case_bottom.stl`): **13.31 g** (4.46 m), **29m 13s** print (**36m 12s** total, 77 layers)
+  - **Total**: **19.52 g** (6.54 m), **48m 12s** print (**1h 02m 06s** total), estimated material cost **$0.39**
+- **Model dimensions**: Bottom Tray `62.0 × 37.4 × 15.4 mm` · Top Lid `62.0 × 37.4 × 14.4 mm` · Assembled `62.0 × 37.4 × 19.8 mm` (4 × 11.2 mm cantilever snap arms, dual beveled `8.4 × 7.0 mm` / `10.4 × 9.0 mm` EN & Boot gaps, `15.4 × 8.6 mm` Micro-USB relief opening, `9.6 mm` lower 38-pin chamber)
+- **Outcome & Known Limitations**: Both parts printed cleanly without supports and assembled with the board; accepted by the Owner as official V1. Known limitation: the snap-fit lid closes slightly loosely rather than tightly clamping (accepted as-is for V1; snap retention can be tightened in a future revision if desired).
 
 ## Print Safety Checklist
 
