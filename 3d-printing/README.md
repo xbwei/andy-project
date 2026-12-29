@@ -33,7 +33,7 @@ Parametric 3D models written in Python with [CadQuery](https://cadquery.readthed
   - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle, open-container, 4-step assembly guide, exploded-stack, and 4-plate bed renders.
   - `README.md` & `index.html`: Zero-glue 4-step visual assembly guide, tolerance table, verified Bambu Studio print log, interactive 3D STL viewer, and STL download links (`Printed ✓`).
 - [`examples/esp32-case/`](./examples/esp32-case/):
-  - `esp32_case.py`: Parametric CadQuery script for the two-piece snap-fit protective enclosure for the 38-pin Inland ESP32-WROOM-32E (~19.7 g PLA, zero supports, beveled EN & Boot button gaps, red power LED peek window, cooling vents, roomy Micro-USB U-notch, and full 38-pin lower protection chamber).
+  - `esp32_case.py`: Parametric CadQuery script for the two-piece snap-fit protective enclosure for the 38-pin Inland ESP32-WROOM-32E (~19.8 g PLA, zero supports, wide-beveled EN & Boot button gaps, red power LED peek window, cooling vents, 15.4 × 8.6 mm Micro-USB opening with upper plug relief, and full 38-pin lower protection chamber).
   - `esp32_case_bottom.stl`, `esp32_case_top.stl`, `esp32_case_plate.stl`, `esp32_case_assembly.stl`: Automated-validated binary STL meshes for standalone two-color printing, single-plate printing, and closed assembly reference (`Ready to Print`).
   - `render_cad.py` & `renders/`: Deterministic Z-buffered multi-angle, exploded internal, and support-free print-bed renders generated directly from the exported STLs.
   - `README.md` & `index.html`: Engineering dimensions, snap-fit strain analysis, recommended Bambu Studio settings, and STL download links (`Ready to Print`).

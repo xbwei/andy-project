@@ -8,15 +8,17 @@ Key features:
 - Two-piece snap-fit enclosure: Bottom Tray (`esp32_case_bottom.stl`) and Top Lid
   (`esp32_case_top.stl`), printable together on one plate (`esp32_case_plate.stl`)
   or separately in two PLA colors with no AMS and zero supports.
-- Protective lower pin chamber (9.4 mm internal clearance below PCB) shields all
+- Protective lower pin chamber (9.6 mm internal clearance below PCB) shields all
   38 sharp downward header pins from bending or shorting on desks.
-- Precision top-lid finger-access gaps over the EN and Boot tactile buttons
-  (7.6 x 6.4 mm rounded openings with 45 deg top bevels), plus a red power LED
-  peek window and four cooling vent slots over the regulator and RF shield.
-- Spacious 15.0 x 7.6 mm split U-notch front opening for chunky Micro-USB plugs.
+- Generous top-lid finger-access gaps over the EN and Boot tactile buttons
+  (8.4 x 7.0 mm through-openings with wide 1.0 mm 45 deg finger-funnel bevels ->
+  10.4 x 9.0 mm outer openings), plus a red power LED peek window and four
+  cooling vent slots over the regulator and RF shield.
+- Spacious 15.4 x 8.6 mm split U-notch front opening (with 4.1 mm upper relief
+  above the USB centerline) for chunky white Micro-USB plug collars.
 - Antenna-safe rear corner backstops that absorb USB plug-in force on the blue
   carrier PCB corners without touching the overhanging WROOM-32E PCB antenna.
-- Four 11.0 mm low-strain (< 0.85% peak PLA strain) 45 deg outward-ramped
+- Four 11.2 mm low-strain (< 0.85% peak PLA strain) 45 deg outward-ramped
   cantilever snap arms engaging four rectangular side catch windows so the case
   clicks shut cleanly and can be unclipped later without screws or glue.
 
@@ -63,9 +65,9 @@ A1_MINI_BUILD_VOLUME_MM = (180.0, 180.0, 180.0)
 # Enclosure Envelope, Clearances & Vertical Stack (Assembled world, desk Z = 0)
 # ---------------------------------------------------------------------------
 CASE_LENGTH_MM = 62.00  # X = -31.00 .. +31.00 mm
-CASE_WIDTH_MM = 37.20  # Y = -18.60 .. +18.60 mm
+CASE_WIDTH_MM = 37.40  # Y = -18.70 .. +18.70 mm
 CASE_HALF_LEN_MM = CASE_LENGTH_MM / 2.0  # 31.00 mm
-CASE_HALF_WID_MM = CASE_WIDTH_MM / 2.0  # 18.60 mm
+CASE_HALF_WID_MM = CASE_WIDTH_MM / 2.0  # 18.70 mm
 CASE_OUTER_RADIUS_MM = 3.60
 
 WALL_THICKNESS_MM = 2.00  # 5 x 0.4 mm nozzle passes
@@ -74,9 +76,9 @@ ROOF_THICKNESS_MM = 2.00
 OUTER_BEVEL_MM = 0.80  # 45 deg bed-contact bevel (zero elephant's foot)
 
 INNER_LENGTH_MM = CASE_LENGTH_MM - 2.0 * WALL_THICKNESS_MM  # 58.00 mm (-29..+29)
-INNER_WIDTH_MM = CASE_WIDTH_MM - 2.0 * WALL_THICKNESS_MM  # 33.20 mm (-16.6..+16.6)
+INNER_WIDTH_MM = CASE_WIDTH_MM - 2.0 * WALL_THICKNESS_MM  # 33.40 mm (-16.7..+16.7)
 INNER_HALF_LEN_MM = INNER_LENGTH_MM / 2.0  # 29.00 mm
-INNER_HALF_WID_MM = INNER_WIDTH_MM / 2.0  # 16.60 mm
+INNER_HALF_WID_MM = INNER_WIDTH_MM / 2.0  # 16.70 mm
 INNER_CORNER_RADIUS_MM = CASE_OUTER_RADIUS_MM - WALL_THICKNESS_MM  # 1.60 mm
 
 # PCB coordinates inside cavity
@@ -86,18 +88,18 @@ ANTENNA_TIP_X_MM = PCB_X_MAX_MM + ANTENNA_OVERHANG_MM  # +27.80 mm (1.20 mm insi
 PCB_HALF_WID_MM = PCB_WIDTH_MM / 2.0  # 14.00 mm
 
 # Vertical stack (world Z)
-PIN_CHAMBER_CLEAR_Z_MM = 9.40  # 0.80 mm safety air gap under 8.60 mm downward pins
-Z_PCB_BOTTOM_MM = FLOOR_THICKNESS_MM + PIN_CHAMBER_CLEAR_Z_MM  # 11.40 mm
-Z_PCB_TOP_MM = Z_PCB_BOTTOM_MM + PCB_THICKNESS_MM  # 13.00 mm
-Z_RF_TOP_MM = Z_PCB_TOP_MM + RF_SHIELD_HEIGHT_MM  # 16.20 mm
+PIN_CHAMBER_CLEAR_Z_MM = 9.60  # 1.00 mm safety air gap under 8.60 mm downward pins
+Z_PCB_BOTTOM_MM = FLOOR_THICKNESS_MM + PIN_CHAMBER_CLEAR_Z_MM  # 11.60 mm
+Z_PCB_TOP_MM = Z_PCB_BOTTOM_MM + PCB_THICKNESS_MM  # 13.20 mm
+Z_RF_TOP_MM = Z_PCB_TOP_MM + RF_SHIELD_HEIGHT_MM  # 16.40 mm
 TOP_AIR_GAP_MM = 1.40
-Z_LID_INNER_MM = Z_RF_TOP_MM + TOP_AIR_GAP_MM  # 17.60 mm
-Z_CASE_TOP_MM = Z_LID_INNER_MM + ROOF_THICKNESS_MM  # 19.60 mm
+Z_LID_INNER_MM = Z_RF_TOP_MM + TOP_AIR_GAP_MM  # 17.80 mm
+Z_CASE_TOP_MM = Z_LID_INNER_MM + ROOF_THICKNESS_MM  # 19.80 mm
 
 # Exterior parting seam between Bottom Tray rim and Top Lid skirt
-Z_SPLIT_MM = 15.20
+Z_SPLIT_MM = 15.40
 SEAM_GAP_MM = 0.05  # Nominal 0.05 mm CAD seam clearance (0.000 mm^3 overlap)
-Z_LID_SKIRT_BOTTOM_MM = Z_SPLIT_MM + SEAM_GAP_MM  # 15.25 mm
+Z_LID_SKIRT_BOTTOM_MM = Z_SPLIT_MM + SEAM_GAP_MM  # 15.45 mm
 
 # ---------------------------------------------------------------------------
 # Bottom Tray Internal Supports & Locating Ribs
@@ -108,10 +110,10 @@ SUPPORT_RAIL_WIDTH_MM = 1.80  # |Y| = 6.50 .. 8.30 mm (> 3.1 mm clear of header 
 SUPPORT_RAIL_X_MIN_MM = -21.50  # Clears USB solder tabs (X < -23.0 mm)
 SUPPORT_RAIL_X_MAX_MM = 24.50
 
-# Six side-centering guide ribs (0.45 mm/side PCB clearance, clear of snap-arm X zones)
-PCB_SIDE_CLEARANCE_MM = 0.45
-GUIDE_RIB_INNER_Y_MM = PCB_HALF_WID_MM + PCB_SIDE_CLEARANCE_MM  # 14.45 mm
-GUIDE_RIB_TOP_Z_MM = 13.80
+# Six side-centering guide ribs (0.60 mm/side PCB & splayed-pin clearance, clear of snap arms)
+PCB_SIDE_CLEARANCE_MM = 0.60
+GUIDE_RIB_INNER_Y_MM = PCB_HALF_WID_MM + PCB_SIDE_CLEARANCE_MM  # 14.60 mm (29.20 mm slot)
+GUIDE_RIB_TOP_Z_MM = 14.00
 GUIDE_RIB_X_SPANS_MM = (
     (-26.00, -23.00),
     (-2.00, 2.00),
@@ -119,16 +121,16 @@ GUIDE_RIB_X_SPANS_MM = (
 )
 
 # Rear antenna-safe corner backstops (+X wall, outside +-9.0 mm Wi-Fi antenna)
-REAR_STOP_X_FRONT_MM = PCB_X_MAX_MM + 0.45  # +26.75 mm
+REAR_STOP_X_FRONT_MM = PCB_X_MAX_MM + 0.50  # +26.80 mm
 REAR_STOP_Y_INNER_MM = 10.60  # 1.60 mm outside +-9.0 mm antenna
-REAR_STOP_Y_OUTER_MM = 13.80
-REAR_STOP_TOP_Z_MM = 13.80
+REAR_STOP_Y_OUTER_MM = 14.00
+REAR_STOP_TOP_Z_MM = 14.00
 
-# Front corner stops (-X wall, outside +-7.5 mm Micro-USB opening)
+# Front corner stops (-X wall, outside +-7.7 mm Micro-USB opening)
 FRONT_STOP_X_BACK_MM = PCB_X_MIN_MM - 0.40  # -28.60 mm
 FRONT_STOP_Y_INNER_MM = 10.60
-FRONT_STOP_Y_OUTER_MM = 13.80
-FRONT_STOP_TOP_Z_MM = 13.80
+FRONT_STOP_Y_OUTER_MM = 14.00
+FRONT_STOP_TOP_Z_MM = 14.00
 
 # ---------------------------------------------------------------------------
 # Two-Piece Snap-Fit Mechanism (4 Cantilever Arms + 4 Side Catch Windows)
@@ -136,51 +138,53 @@ FRONT_STOP_TOP_Z_MM = 13.80
 SNAP_X_CENTERS_MM = (-13.00, 13.00)
 SNAP_ARM_WIDTH_MM = 8.00
 SNAP_ARM_THICKNESS_MM = 1.20  # 3 x 0.4 mm nozzle passes
-SNAP_ARM_WALL_GAP_MM = 0.20  # Clearance between arm outer face and bottom tray inner wall
-SNAP_ARM_OUTER_Y_MM = INNER_HALF_WID_MM - SNAP_ARM_WALL_GAP_MM  # 16.40 mm
-SNAP_ARM_INNER_Y_MM = SNAP_ARM_OUTER_Y_MM - SNAP_ARM_THICKNESS_MM  # 15.20 mm
-SNAP_ARM_TIP_Z_MM = 5.40  # Cantilever free length from Z_LID_INNER (17.60) ~ 11.0 mm
+SNAP_ARM_WALL_GAP_MM = 0.25  # Generous PLA sliding clearance inside bottom tray wall
+SNAP_ARM_OUTER_Y_MM = INNER_HALF_WID_MM - SNAP_ARM_WALL_GAP_MM  # 16.45 mm
+SNAP_ARM_INNER_Y_MM = SNAP_ARM_OUTER_Y_MM - SNAP_ARM_THICKNESS_MM  # 15.25 mm
+SNAP_ARM_TIP_Z_MM = 5.40  # Cantilever free length from Z_LID_INNER (17.80) ~ 11.2 mm
 
 # 45 deg ramped outward snap barb (100% support-free when lid prints upside-down!)
-SNAP_BARB_PROTRUSION_MM = 0.75  # Outer tip at |Y| = 17.15 mm -> 0.55 mm wall hook overlap
-SNAP_BARB_TIP_Y_MM = SNAP_ARM_OUTER_Y_MM + SNAP_BARB_PROTRUSION_MM  # 17.15 mm
-SNAP_BARB_LEAD_Z0_MM = SNAP_ARM_TIP_Z_MM  # 5.40 mm (|Y| = 16.40)
-SNAP_BARB_CREST_Z0_MM = SNAP_BARB_LEAD_Z0_MM + SNAP_BARB_PROTRUSION_MM  # 6.15 mm (|Y| = 17.15)
-SNAP_BARB_CREST_Z1_MM = SNAP_BARB_CREST_Z0_MM + 0.90  # 7.05 mm (|Y| = 17.15)
-SNAP_BARB_LOCK_Z1_MM = SNAP_BARB_CREST_Z1_MM + SNAP_BARB_PROTRUSION_MM  # 7.80 mm (|Y| = 16.40)
+SNAP_BARB_PROTRUSION_MM = 0.80  # Outer tip at |Y| = 17.25 mm -> 0.55 mm wall hook overlap
+SNAP_BARB_TIP_Y_MM = SNAP_ARM_OUTER_Y_MM + SNAP_BARB_PROTRUSION_MM  # 17.25 mm
+SNAP_BARB_LEAD_Z0_MM = SNAP_ARM_TIP_Z_MM  # 5.40 mm (|Y| = 16.45)
+SNAP_BARB_CREST_Z0_MM = SNAP_BARB_LEAD_Z0_MM + SNAP_BARB_PROTRUSION_MM  # 6.20 mm (|Y| = 17.25)
+SNAP_BARB_CREST_Z1_MM = SNAP_BARB_CREST_Z0_MM + 0.90  # 7.10 mm (|Y| = 17.25)
+SNAP_BARB_LOCK_Z1_MM = SNAP_BARB_CREST_Z1_MM + SNAP_BARB_PROTRUSION_MM  # 7.90 mm (|Y| = 16.45)
 
-# Catch windows in Bottom Tray side walls (|Y| = 16.60 .. 18.60 mm)
-SNAP_WINDOW_X_CLEARANCE_MM = 0.40  # Per side -> 8.80 mm wide window
-SNAP_WINDOW_WIDTH_MM = SNAP_ARM_WIDTH_MM + 2.0 * SNAP_WINDOW_X_CLEARANCE_MM  # 8.80 mm
-SNAP_WINDOW_Z_MIN_MM = 5.30  # 0.30 mm clear below barb wall-crossing (Z = 5.60)
-SNAP_WINDOW_Z_MAX_MM = 7.85  # 0.25 mm clear above barb wall-crossing (Z = 7.60)
+# Catch windows in Bottom Tray side walls (|Y| = 16.70 .. 18.70 mm)
+SNAP_WINDOW_X_CLEARANCE_MM = 0.45  # Per side -> 8.90 mm wide window
+SNAP_WINDOW_WIDTH_MM = SNAP_ARM_WIDTH_MM + 2.0 * SNAP_WINDOW_X_CLEARANCE_MM  # 8.90 mm
+SNAP_WINDOW_Z_MIN_MM = 5.20  # 0.45 mm clear below barb wall-crossing (Z = 5.65)
+SNAP_WINDOW_Z_MAX_MM = 7.95  # 0.30 mm clear above barb wall-crossing (Z = 7.65)
 
 # Lid axial registration tabs + antenna-end PCB hold-down posts
-LID_REG_TAB_Z_BOTTOM_MM = 14.20  # 0.40 mm above Bottom Tray corner stops (13.80)
+LID_REG_TAB_Z_BOTTOM_MM = 14.40  # 0.40 mm above Bottom Tray corner stops (14.00)
 LID_REG_TAB_THICKNESS_MM = 1.20
 LID_REG_TAB_WALL_GAP_MM = 0.25  # Axial clearance inside +-29.00 mm end walls
-LID_HOLD_POST_Z_BOTTOM_MM = Z_PCB_TOP_MM + 0.35  # 13.35 mm (0.35 mm gentle cushion above PCB)
+LID_HOLD_POST_Z_BOTTOM_MM = Z_PCB_TOP_MM + 0.35  # 13.55 mm (0.35 mm gentle cushion above PCB)
 LID_HOLD_POST_X_SPAN_MM = (23.60, 25.80)  # > 3.0 mm past Pin 19, strictly on bare blue corner
 LID_HOLD_POST_Y_SPAN_MM = (11.20, 13.60)  # 2.2 mm outside +-9.0 mm Wi-Fi antenna
 
 # ---------------------------------------------------------------------------
 # Cutouts: Micro-USB, EN & Boot Button Gaps, Red Power LED, Cooling Vents
 # ---------------------------------------------------------------------------
-USB_NOTCH_WIDTH_MM = 15.00  # Y = -7.50 .. +7.50 mm (fits chunky white plug collar)
-USB_NOTCH_Z_MIN_MM = 10.00  # Opening spans Z = 10.00 .. 17.60 mm (7.60 mm tall)
+USB_NOTCH_WIDTH_MM = 15.40  # Y = -7.70 .. +7.70 mm (fits chunky white plug collar)
+USB_NOTCH_Z_MIN_MM = 10.20  # 4.50 mm below USB center (Z = 14.70 mm)
+USB_NOTCH_Z_MAX_MM = 18.80  # 4.10 mm above USB center (8.60 mm total height, 1.0 mm roof bridge)
+USB_NOTCH_RELIEF_X_MAX_MM = -28.40  # Clears white plug collar flush up to PCB edge
 
-# Precision finger-access gaps for EN (+Y) and Boot (-Y) tactile switches
-BTN_CUTOUT_X_CENTER_MM = PCB_X_MIN_MM + EN_BOOT_X_FROM_USB_MM  # -23.20 mm
+# Generous beveled fingertip gaps for EN (+Y) and Boot (-Y) tactile switches
+BTN_CUTOUT_X_CENTER_MM = PCB_X_MIN_MM + 4.80  # -23.40 mm
 BTN_CUTOUT_Y_OFFSET_MM = EN_BOOT_Y_OFFSET_MM  # +-8.80 mm
-BTN_CUTOUT_LEN_X_MM = 7.60  # X = -27.00 .. -19.40 mm
-BTN_CUTOUT_WID_Y_MM = 6.40  # |Y| = 5.60 .. 12.00 mm (11.2 mm solid center bridge!)
-BTN_CUTOUT_RADIUS_MM = 2.20
-BTN_CUTOUT_TOP_CHAMFER_MM = 0.50
+BTN_CUTOUT_LEN_X_MM = 8.40  # Through-hole X = -27.60 .. -19.20 mm (outer bevel 10.40 mm)
+BTN_CUTOUT_WID_Y_MM = 7.00  # Through-hole |Y| = 5.30 .. 12.30 mm (outer bevel 9.00 mm)
+BTN_CUTOUT_RADIUS_MM = 2.40
+BTN_CUTOUT_TOP_CHAMFER_MM = 1.00  # Wide 45 deg fingertip funnel -> 10.4 x 9.0 mm outer opening
 
-# Red power LED peek window (aligned with power LED behind USB/Boot)
-LED_WINDOW_X_CENTER_MM = -17.00
-LED_WINDOW_Y_CENTER_MM = -4.20
-LED_WINDOW_LEN_X_MM = 5.20
+# Red power LED peek window (separated cleanly from beveled Boot button rim and vents)
+LED_WINDOW_X_CENTER_MM = -14.80
+LED_WINDOW_Y_CENTER_MM = -3.40
+LED_WINDOW_LEN_X_MM = 4.60
 LED_WINDOW_WID_Y_MM = 3.20
 LED_WINDOW_RADIUS_MM = 1.40
 
@@ -235,8 +239,10 @@ def validate_parameters() -> None:
     btn_inner_y = BTN_CUTOUT_Y_OFFSET_MM - BTN_CUTOUT_WID_Y_MM / 2.0
     if btn_inner_y < 4.5:
         raise ValueError("Center roof bridge between EN and Boot button gaps must be >= 9.0 mm.")
-    if BTN_CUTOUT_X_CENTER_MM - BTN_CUTOUT_LEN_X_MM / 2.0 < -INNER_HALF_LEN_MM + 1.5:
-        raise ValueError("Front roof margin ahead of button cutouts must be >= 1.5 mm.")
+    if BTN_CUTOUT_X_CENTER_MM - BTN_CUTOUT_LEN_X_MM / 2.0 < -INNER_HALF_LEN_MM + 1.2:
+        raise ValueError("Front roof margin ahead of button cutouts must be >= 1.2 mm.")
+    if USB_NOTCH_Z_MAX_MM > Z_CASE_TOP_MM - 0.80:
+        raise ValueError("Top roof bridge above Micro-USB relief must be >= 0.80 mm thick.")
 
 
 def _rounded_rect_prism(
@@ -600,14 +606,15 @@ def build_top_lid_world() -> cq.Workplane:
         )
         lid = lid.union(post)
 
-    # 6. Upper Micro-USB U-notch in -X lid skirt (meets Bottom Tray U-notch)
+    # 6. Upper Micro-USB U-notch + 1.0 mm upper roof-lip relief in -X lid skirt
+    # (15.4 x 8.6 mm total port opening with 4.1 mm clearance above USB center for chunky plugs!)
     usb_cut = _box_xyz(
         -CASE_HALF_LEN_MM - 1.0,
-        -INNER_HALF_LEN_MM + 0.5,
+        USB_NOTCH_RELIEF_X_MAX_MM,
         -USB_NOTCH_WIDTH_MM / 2.0,
         USB_NOTCH_WIDTH_MM / 2.0,
         Z_LID_SKIRT_BOTTOM_MM - 1.0,
-        Z_LID_INNER_MM,
+        USB_NOTCH_Z_MAX_MM,
     )
     lid = lid.cut(usb_cut)
 

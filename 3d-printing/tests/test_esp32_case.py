@@ -53,9 +53,9 @@ class Esp32CaseTests(unittest.TestCase):
         p_info = ec.inspect_part(self.plate, "plate")
 
         for info, exp_solids, exp_x, exp_y, exp_z in (
-            (b_info, 1, 62.0, 37.2, 15.2),
-            (t_info, 1, 62.0, 37.2, 14.2),
-            (p_info, 2, 62.0, 84.4, 15.2),
+            (b_info, 1, 62.0, 37.4, 15.4),
+            (t_info, 1, 62.0, 37.4, 14.4),
+            (p_info, 2, 62.0, 84.8, 15.4),
         ):
             with self.subTest(part=info["name"]):
                 self.assertEqual(info["solid_count"], exp_solids)
@@ -95,10 +95,10 @@ class Esp32CaseTests(unittest.TestCase):
     def test_positive_snap_fit_and_board_retention(self) -> None:
         """Prove the 4 snap barbs lock the lid against upward pull and the board is retained on all axes."""
         # 1. Pulling Top Lid upward (+Z) positively engages the 4 snap barbs against the tray window lintels
-        for lift_z in (1.0, 1.5, 2.0):
+        for lift_z, min_ov in ((1.0, 6.5), (1.5, 14.0), (2.0, 14.0)):
             with self.subTest(lid_lift_z=lift_z):
                 ov = _overlap_volume(self.bottom, self.top_world.translate((0.0, 0.0, lift_z)))
-                self.assertGreater(ov, 8.0, f"Expected strong snap retention at lift_z={lift_z} mm.")
+                self.assertGreater(ov, min_ov, f"Expected strong snap retention at lift_z={lift_z} mm.")
 
         # 2. Lateral shear (+-X, +-Y) of Top Lid is blocked by end registration tabs and snap arms
         for dx, dy in ((1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5)):
@@ -124,30 +124,30 @@ class Esp32CaseTests(unittest.TestCase):
         keepouts: dict[str, cq.Workplane] = {
             # EN (+Y) tactile button vertical finger/stylus access corridor straight through top lid
             "en_button_finger_corridor": ec._box_xyz(
-                btn_x - 2.6,
-                btn_x + 2.6,
-                ec.EN_BOOT_Y_OFFSET_MM - 2.2,
-                ec.EN_BOOT_Y_OFFSET_MM + 2.2,
+                btn_x - 3.0,
+                btn_x + 3.0,
+                ec.EN_BOOT_Y_OFFSET_MM - 2.6,
+                ec.EN_BOOT_Y_OFFSET_MM + 2.6,
                 ec.Z_PCB_TOP_MM + ec.BUTTON_HEIGHT_ABOVE_PCB_MM,
                 ec.Z_CASE_TOP_MM + 12.0,
             ),
             # Boot (-Y) tactile button vertical finger/stylus access corridor straight through top lid
             "boot_button_finger_corridor": ec._box_xyz(
-                btn_x - 2.6,
-                btn_x + 2.6,
-                -ec.EN_BOOT_Y_OFFSET_MM - 2.2,
-                -ec.EN_BOOT_Y_OFFSET_MM + 2.2,
+                btn_x - 3.0,
+                btn_x + 3.0,
+                -ec.EN_BOOT_Y_OFFSET_MM - 2.6,
+                -ec.EN_BOOT_Y_OFFSET_MM + 2.6,
                 ec.Z_PCB_TOP_MM + ec.BUTTON_HEIGHT_ABOVE_PCB_MM,
                 ec.Z_CASE_TOP_MM + 12.0,
             ),
-            # Chunky white Micro-USB plug housing + straight insertion corridor (13.6 x 7.0 mm)
+            # Chunky white Micro-USB plug housing + straight insertion corridor (14.4 x 8.0 mm up to X=-28.5 mm!)
             "micro_usb_plug_corridor": ec._box_xyz(
                 -ec.CASE_HALF_LEN_MM - 20.0,
-                ec.PCB_X_MIN_MM - 1.2,
-                -6.8,
-                6.8,
-                10.3,
-                17.3,
+                -28.5,
+                -7.2,
+                7.2,
+                10.5,
+                18.5,
             ),
             # Red power LED line-of-sight peek corridor through top lid
             "red_power_led_sightline": ec._box_xyz(

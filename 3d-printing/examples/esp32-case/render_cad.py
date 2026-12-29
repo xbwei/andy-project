@@ -425,7 +425,7 @@ def render_all() -> list[Path]:
     out2 = _compose_plate(
         [
             (p2_exp, "Exploded Stack (Pin Chamber, 38-Pin ESP32, 4 Snap Arms)"),
-            (p2_usb, "Front Micro-USB End View (15.0 x 7.6 mm Split U-Notch)"),
+            (p2_usb, "Front Micro-USB End View (15.4 x 8.6 mm Relief Opening)"),
         ],
         "Inland ESP32-WROOM-32E Snap-Fit Case — Internals & USB Port",
         RENDERS_DIR / "render_exploded_internals.png",

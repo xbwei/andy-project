@@ -731,13 +731,36 @@ def _check_esp32_case_top_mesh(
     top_mesh: trimesh.Trimesh,
     report: sv.StlValidationReport,
 ) -> None:
-    """Verify ESP32 Top Lid button gaps, LED/vent cutouts, 4 snap arms, and outward snap barbs."""
-    roof_loops = sv.slice_mesh_z_loops(top_mesh, 1.0)
+    """Verify ESP32 Top Lid button gaps, USB upper relief, LED/vent cutouts, 4 snap arms, and outward snap barbs."""
+    roof_loops = sv.slice_mesh_z_loops(top_mesh, 0.5)
     if len(roof_loops) != 8:
         report.errors.append(
-            f"esp32-case-top roof slice at Z=1.0 mm expected 8 loops "
+            f"esp32-case-top roof slice at Z=0.5 mm expected 8 loops "
             f"(outer roof + EN & Boot button gaps + red LED window + 4 vent slots), found {len(roof_loops)}."
         )
+
+    # At Z_print = 1.5 mm (Z_world = 18.3 mm), the Micro-USB upper relief bay notches the -X front lip inward to X=-28.4
+    relief_segs = sv.slice_mesh_z_segments(top_mesh, 1.5)
+    if len(relief_segs) == 0:
+        report.errors.append("esp32-case-top USB relief slice at Z=1.5 mm produced no geometry.")
+    else:
+        y_mid = 0.5 * (float(top_mesh.bounds[0][1]) + float(top_mesh.bounds[1][1]))
+        y0 = relief_segs[:, 0, 1] - y_mid
+        y1 = relief_segs[:, 1, 1] - y_mid
+        crosses = (y0 <= 0.0) != (y1 <= 0.0)
+        t = y0[crosses] / (y0[crosses] - y1[crosses])
+        xs_mid = sorted(
+            float(x)
+            for x in (
+                relief_segs[crosses, 0, 0]
+                + t * (relief_segs[crosses, 1, 0] - relief_segs[crosses, 0, 0])
+            )
+        )
+        if not xs_mid or xs_mid[0] < -29.0:
+            report.errors.append(
+                f"esp32-case-top Micro-USB upper relief bay missing at Z=1.5 mm "
+                f"(front centerline X={xs_mid[0] if xs_mid else 'none'}, expected >= -28.6 mm)."
+            )
 
     arm_loops = sv.slice_mesh_z_loops(top_mesh, 9.0)
     if len(arm_loops) != 4:
@@ -748,30 +771,30 @@ def _check_esp32_case_top_mesh(
         arm_y_span = max(float(lp[:, 1].max()) for lp in arm_loops) - min(
             float(lp[:, 1].min()) for lp in arm_loops
         )
-        if abs(arm_y_span - 32.80) > 0.30:
+        if abs(arm_y_span - 32.90) > 0.30:
             report.errors.append(
                 f"esp32-case-top snap-arm outer Y span at Z=9.0 mm mismatch: "
-                f"{arm_y_span:.2f} mm (expected 32.80 +/- 0.30 mm)."
+                f"{arm_y_span:.2f} mm (expected 32.90 +/- 0.30 mm)."
             )
 
-    barb_loops = sv.slice_mesh_z_loops(top_mesh, 13.0)
+    barb_loops = sv.slice_mesh_z_loops(top_mesh, 13.1)
     if len(barb_loops) != 4:
         report.errors.append(
-            f"esp32-case-top snap-barb slice at Z=13.0 mm expected 4 barb loops, found {len(barb_loops)}."
+            f"esp32-case-top snap-barb slice at Z=13.1 mm expected 4 barb loops, found {len(barb_loops)}."
         )
     else:
         barb_y_span = max(float(lp[:, 1].max()) for lp in barb_loops) - min(
             float(lp[:, 1].min()) for lp in barb_loops
         )
-        if abs(barb_y_span - 34.30) > 0.30:
+        if abs(barb_y_span - 34.50) > 0.30:
             report.errors.append(
-                f"esp32-case-top snap-barb outer Y span at Z=13.0 mm mismatch: "
-                f"{barb_y_span:.2f} mm (expected 34.30 +/- 0.30 mm proving 0.75 mm barbs)."
+                f"esp32-case-top snap-barb outer Y span at Z=13.1 mm mismatch: "
+                f"{barb_y_span:.2f} mm (expected 34.50 +/- 0.30 mm proving 0.80 mm barbs)."
             )
 
     if not report.errors:
         report.feature_notes.append(
-            "esp32-case-top verified (EN & Boot button gaps, LED window, 4 vent slots, 4 barbed snap arms)"
+            "esp32-case-top verified (beveled EN & Boot button gaps, USB upper relief bay, LED window, 4 vent slots, 4 barbed snap arms)"
         )
 
 
@@ -824,10 +847,10 @@ def _check_esp32_case_assembly_features(
             f"esp32-case-assembly top lid snap-arm z_min out of range: "
             f"{top_comp.bounds[0][2]:.2f} mm (expected 5.20..5.60 mm)."
         )
-    if not (19.40 <= float(top_comp.bounds[1][2]) <= 19.80):
+    if not (19.60 <= float(top_comp.bounds[1][2]) <= 20.00):
         report.errors.append(
             f"esp32-case-assembly total closed height mismatch: "
-            f"{top_comp.bounds[1][2]:.2f} mm (expected 19.40..19.80 mm)."
+            f"{top_comp.bounds[1][2]:.2f} mm (expected 19.60..20.00 mm)."
         )
     if not report.errors:
         report.feature_notes.append(
@@ -954,28 +977,28 @@ PROFILES: dict[str, ModelCheckProfile] = {
     "esp32-case-bottom": ModelCheckProfile(
         name="esp32-case-bottom",
         expected_components=1,
-        expected_extents_mm=(62.00, 37.20, 15.20),
+        expected_extents_mm=(62.00, 37.40, 15.40),
         extents_tol_mm=0.25,
         check_features=_check_esp32_case_bottom_features,
     ),
     "esp32-case-top": ModelCheckProfile(
         name="esp32-case-top",
         expected_components=1,
-        expected_extents_mm=(62.00, 37.20, 14.20),
+        expected_extents_mm=(62.00, 37.40, 14.40),
         extents_tol_mm=0.25,
         check_features=_check_esp32_case_top_features,
     ),
     "esp32-case-plate": ModelCheckProfile(
         name="esp32-case-plate",
         expected_components=2,
-        expected_extents_mm=(62.00, 84.40, 15.20),
+        expected_extents_mm=(62.00, 84.80, 15.40),
         extents_tol_mm=0.30,
         check_features=_check_esp32_case_plate_features,
     ),
     "esp32-case-assembly": ModelCheckProfile(
         name="esp32-case-assembly",
         expected_components=2,
-        expected_extents_mm=(62.00, 37.20, 19.60),
+        expected_extents_mm=(62.00, 37.40, 19.80),
         extents_tol_mm=0.30,
         check_features=_check_esp32_case_assembly_features,
         require_all_components_on_bed=False,
